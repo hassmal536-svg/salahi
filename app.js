@@ -504,15 +504,11 @@ setInterval(() => {
 /* ---------- أحباب رحلوا ---------- */
 
 const MEMORIALS_URL = PUSH_URL + '/memorials';
-const NAME_MODE = new URLSearchParams(location.search).get('name') || '';
 let memorials = store.get('memorials', []);
 let memorialNote = '';
 
 function memorialName(item) {
-    const latin = item.nameLatin || '';
-    if (NAME_MODE === 'latin') return latin || item.name;
-    if (NAME_MODE === 'ar') return item.name;
-    if (item.display === 'latin' && latin) return latin;
+    // الاسم بالعربي دايمًا هو اللي بيظهر؛ الاسم اللاتيني متخزن للتعديل بس.
     return item.name;
 }
 
