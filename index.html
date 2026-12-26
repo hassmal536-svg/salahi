@@ -68,22 +68,25 @@
 </div>
 
 <script>
-    // load the shared memorials list before the app renders, then let it re-render
+    // fetch the shared memorials first, then start the app so it renders with them
     (function () {
-        var URL_MEMORIALS = 'https://salahi-push.hassmal536.workers.dev/memorials';
-        function load() {
-            fetch(URL_MEMORIALS, { cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (data) {
-                if (!data || !data.memorials) return;
-                try {
-                    localStorage.setItem('salahi.memorials', JSON.stringify(data.memorials));
-                } catch (error) { return; }
-                window.dispatchEvent(new HashChangeEvent('hashchange'));
-            }).catch(function () { /* offline: the cached list stays */ });
+        var started = false;
+        function start() {
+            if (started) return;
+            started = true;
+            import('./app.js').catch(function () {});
         }
-        load();
-        setInterval(load, 120000);
+        var fallback = setTimeout(start, 1500);
+        fetch('https://salahi-push.hassmal536.workers.dev/memorials', { cache: 'no-store' })
+            .then(function (response) { return response.json(); })
+            .then(function (data) {
+                if (data && data.memorials) {
+                    try { localStorage.setItem('salahi.memorials', JSON.stringify(data.memorials)); } catch (error) {}
+                }
+            })
+            .catch(function () {})
+            .then(function () { clearTimeout(fallback); start(); });
     })();
 </script>
-<script type="module" src="app.js"></script>
 </body>
 </html>
