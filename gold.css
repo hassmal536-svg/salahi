@@ -438,3 +438,6 @@ body {
 .tabbar a { gap: 2px !important; padding: 2px 2px !important; font-size: 8px !important; }
 .tabbar a .tab-ico { width: 20px !important; height: 20px !important; }
 .tabbar a span { font-size: 8px !important; white-space: nowrap !important; overflow: visible !important; text-overflow: clip !important; max-width: none !important; width: auto !important; letter-spacing: -0.2px; }
+
+.tabbar a span { font-size: 7.5px !important; letter-spacing: -0.3px !important; }
+.tabbar a { padding: 2px 1px !important; }
