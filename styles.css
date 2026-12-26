@@ -726,6 +726,7 @@ p.caption { margin: 8px 0 0; font-size: 12.5px; line-height: 1.7; color: var(--d
 .dua-card-foot { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 10px; }
 .dua-src { font-size: 11.5px; color: var(--ds-ink-2); }
 .dua-card-btn { min-height: 36px; padding: 0 14px; font-size: 13px; }
+.own-dua { width: 100%; box-sizing: border-box; min-height: 78px; padding: 12px 14px; border: 1px solid var(--ds-hairline); border-radius: 12px; background: var(--ds-page); color: var(--ds-ink); font-family: inherit; font-size: 15px; line-height: 1.8; resize: vertical; }
 
 .memorial-card {
     border: 1px solid var(--ds-hairline);
