@@ -388,3 +388,33 @@ html[data-theme="islamic"] .tabbar a[aria-current="page"] { background: rgba(168
     .app-title h1 { font-size: 28px; }
     .tabbar { inset-inline: 8px; bottom: 8px; }
 }
+
+/* ===== ١.٩.١ — إصلاحات الشريط السفلي ===== */
+body {
+    padding-bottom: calc(112px + env(safe-area-inset-bottom, 0px)) !important;
+}
+.tabbar {
+    bottom: calc(12px + env(safe-area-inset-bottom, 0px)) !important;
+    min-height: 64px;
+    padding: 9px 8px !important;
+    gap: 4px;
+}
+.tabbar a {
+    flex: 1 1 0 !important;
+    min-width: 0;
+    padding: 4px 2px !important;
+    gap: 3px;
+    font-size: 10.5px !important;
+    line-height: 1.15;
+}
+.tabbar a span {
+    display: block;
+    width: 100%;
+    text-align: center;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+.tabbar a .tab-ico { width: 21px; height: 21px; }
+.wrap { padding-bottom: calc(112px + env(safe-area-inset-bottom, 0px)) !important; }
+#view { padding-bottom: 6px; }
