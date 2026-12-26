@@ -254,7 +254,8 @@ function renderAdhkar() {
 /* ---------- adhan ---------- */
 
 const ADHAN_SOUNDS = {
-    adhan: { name: 'الأذان', src: 'audio/adhan.mp3' },
+    makkah: { name: 'مكة', src: 'https://www.islamcan.com/audio/adhan/azan1.mp3' },
+    egypt: { name: 'مصري', src: 'https://www.islamcan.com/audio/adhan/azan4.mp3' },
     silent: { name: 'بدون صوت', src: '' },
 };
 const ALERT_KEYS = ['fajr', 'dhuhr', 'asr', 'maghrib', 'isha'];
@@ -302,7 +303,7 @@ async function syncPushSubscription() {
 }
 
 const SALAWAT = {
-    src: 'audio/salawat.mp3',
+    src: 'https://audio.opendua.org/hisn/v0.0.3/OD-098.mp3',
     seconds: 9,
     text: 'اللهم صل وسلم على نبينا محمد',
 };
@@ -352,7 +353,7 @@ async function dropPushSubscription() {
     } catch { /* nothing to clean up */ }
 }
 
-const adhanState = () => ({ on: false, sound: 'adhan', last: '', ...store.get('adhan', {}) });
+const adhanState = () => ({ on: false, sound: 'makkah', last: '', ...store.get('adhan', {}) });
 const saveAdhan = (next) => store.set('adhan', { ...adhanState(), ...next });
 
 function notificationApi() {
@@ -395,7 +396,7 @@ async function showAdhanNotification(title, body) {
 
 function playAdhan(label) {
     const state = adhanState();
-    const sound = ADHAN_SOUNDS[state.sound] ?? ADHAN_SOUNDS.adhan;
+    const sound = ADHAN_SOUNDS[state.sound] ?? ADHAN_SOUNDS.makkah;
     const bar = document.getElementById('adhan-bar');
     if (bar) {
         bar.querySelector('[data-adhan-label]').textContent = label;
@@ -827,6 +828,9 @@ function renderSahabaList() {
 let sahabaSpeech = null;
 
 function stopSahabaSpeech() {
+    if (sahabaSpeech && typeof sahabaSpeech.pause === 'function') {
+        try { sahabaSpeech.pause(); } catch { /* already stopped */ }
+    }
     if ('speechSynthesis' in window) window.speechSynthesis.cancel();
     sahabaSpeech = null;
 }
@@ -859,17 +863,27 @@ function renderSahabaStory(id) {
 
     const listen = root().querySelector('#sahaba-listen');
     if (listen) listen.addEventListener('click', () => {
-        const text = item.name + '. ' + item.story.join(' ');
-        if (!('speechSynthesis' in window)) { listen.textContent = 'الصوت مش متاح على الجهاز ده'; return; }
         if (sahabaSpeech) { stopSahabaSpeech(); listen.textContent = 'اسمع الحكاية'; return; }
-        window.speechSynthesis.cancel();
-        const utter = new SpeechSynthesisUtterance(text);
-        utter.lang = 'ar-EG';
-        utter.rate = 0.95;
-        utter.onend = () => { sahabaSpeech = null; listen.textContent = 'اسمع الحكاية'; };
-        sahabaSpeech = utter;
-        window.speechSynthesis.speak(utter);
+        const sayFallback = () => {
+            if (!('speechSynthesis' in window)) { listen.textContent = 'الصوت مش متاح على الجهاز ده'; return; }
+            const text = item.name + '. ' + item.story.join(' ');
+            window.speechSynthesis.cancel();
+            const utter = new SpeechSynthesisUtterance(text);
+            utter.lang = 'ar-EG';
+            utter.rate = 0.95;
+            utter.onend = () => { sahabaSpeech = null; listen.textContent = 'اسمع الحكاية'; };
+            sahabaSpeech = utter;
+            window.speechSynthesis.speak(utter);
+            listen.textContent = 'وقف القراءة';
+        };
+        const audio = new Audio('audio/stories/' + item.id + '.mp3');
+        audio.preload = 'auto';
+        audio.onended = () => { sahabaSpeech = null; listen.textContent = 'اسمع الحكاية'; };
+        audio.onerror = () => { sahabaSpeech = null; sayFallback(); };
+        sahabaSpeech = audio;
         listen.textContent = 'وقف القراءة';
+        const started = audio.play();
+        if (started) started.catch(() => { sahabaSpeech = null; sayFallback(); });
     });
 
     root().querySelectorAll('[data-opt]').forEach((button) => {
