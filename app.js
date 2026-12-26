@@ -254,8 +254,7 @@ function renderAdhkar() {
 /* ---------- adhan ---------- */
 
 const ADHAN_SOUNDS = {
-    makkah: { name: 'مكة', src: 'https://www.islamcan.com/audio/adhan/azan1.mp3' },
-    egypt: { name: 'مصري', src: 'https://www.islamcan.com/audio/adhan/azan4.mp3' },
+    adhan: { name: 'الأذان', src: 'audio/adhan.mp3' },
     silent: { name: 'بدون صوت', src: '' },
 };
 const ALERT_KEYS = ['fajr', 'dhuhr', 'asr', 'maghrib', 'isha'];
@@ -303,7 +302,7 @@ async function syncPushSubscription() {
 }
 
 const SALAWAT = {
-    src: 'https://audio.opendua.org/hisn/v0.0.3/OD-098.mp3',
+    src: 'audio/salawat.mp3',
     seconds: 9,
     text: 'اللهم صل وسلم على نبينا محمد',
 };
@@ -353,7 +352,7 @@ async function dropPushSubscription() {
     } catch { /* nothing to clean up */ }
 }
 
-const adhanState = () => ({ on: false, sound: 'makkah', last: '', ...store.get('adhan', {}) });
+const adhanState = () => ({ on: false, sound: 'adhan', last: '', ...store.get('adhan', {}) });
 const saveAdhan = (next) => store.set('adhan', { ...adhanState(), ...next });
 
 function notificationApi() {
@@ -396,7 +395,7 @@ async function showAdhanNotification(title, body) {
 
 function playAdhan(label) {
     const state = adhanState();
-    const sound = ADHAN_SOUNDS[state.sound] ?? ADHAN_SOUNDS.makkah;
+    const sound = ADHAN_SOUNDS[state.sound] ?? ADHAN_SOUNDS.adhan;
     const bar = document.getElementById('adhan-bar');
     if (bar) {
         bar.querySelector('[data-adhan-label]').textContent = label;
