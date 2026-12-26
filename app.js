@@ -340,10 +340,6 @@ function scheduleSalawat() {
     salawatTimer = setTimeout(() => {
         playSalawat();
         scheduleSalawat();
-loadMemorials().then(() => {
-    const path = location.hash.replace(/^#/, '') || '';
-    if (path === '' || path === '/ahbab') route();
-});
     }, nextHour - now);
 }
 
@@ -523,13 +519,14 @@ function memorialName(item) {
 async function loadMemorials() {
     try {
         const response = await fetch(MEMORIALS_URL, { cache: 'no-store' });
-        if (!response.ok) return;
+        if (!response.ok) return false;
         const data = await response.json();
-        if (Array.isArray(data.memorials)) {
-            memorials = data.memorials;
-            store.set('memorials', memorials);
-        }
-    } catch { /* keep the cached list */ }
+        if (!Array.isArray(data.memorials)) return false;
+        const before = JSON.stringify(memorials);
+        memorials = data.memorials;
+        store.set('memorials', memorials);
+        return JSON.stringify(memorials) !== before;
+    } catch { return false; }
 }
 
 async function prayFor(id) {
@@ -750,6 +747,7 @@ function route() {
     render();
     if (path === '') ticker = setInterval(paintTimes, 1000);
     window.scrollTo(0, 0);
+    loadMemorials().then((updated) => { if (updated) render(); });
 }
 
 headerLine();
