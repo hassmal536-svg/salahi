@@ -1,5 +1,5 @@
 // Service worker for صلاتي. Bump VERSION on every deploy.
-const VERSION = 'v21';
+const VERSION = 'v22';
 const CACHE = 'salahi-' + VERSION;
 const PRECACHE = [
     "./",
