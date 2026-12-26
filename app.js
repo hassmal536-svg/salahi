@@ -794,7 +794,7 @@ const SAHABA = [];
 const SAHABA_IMAGES = { 'abu-bakr': 'abu-bakr.jpg', umar: 'umar.jpg' };
 
 function sahabaArt(index, id) {
-    if (id && SAHABA_IMAGES[id]) return 'url("images/' + SAHABA_IMAGES[id] + '")';
+    if (id && SAHABA_IMAGES[id]) return 'url("' + SAHABA_IMAGES[id] + '")';
     const hue = 12 + (index % 6) * 5;
     const sunX = 300 - (index % 5) * 22;
     const svg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 220">'
