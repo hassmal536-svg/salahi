@@ -22,9 +22,6 @@ const store = {
 
 const offlineUrl = (reciterId, surah) => `audio/${reciterId}-${pad3(surah)}.mp3`;
 
-const audio = new Audio();
-audio.preload = 'none';
-
 const state = {
     reciterId: store.get('reciter', 'afasy'),
     surahN: store.get('surah', 1),
@@ -36,12 +33,6 @@ const state = {
     duration: 0,
     listened: 0,
 };
-
-let token = 0;
-let intent = 'pause';
-let fullIndex = 0;
-let blobUrl = null;
-const cache = new Map();
 
 const reciter = () => RECITERS.find((entry) => entry.id === state.reciterId) ?? RECITERS[0];
 const surah = () => SURAHS.find((entry) => entry.n === state.surahN) ?? SURAHS[0];
@@ -62,8 +53,7 @@ function paint() {
     if (!statusNode) return;
     statusNode.textContent = label();
     document.getElementById('quran-source').textContent = `المصدر: ${state.source || '—'}${state.listened > 0 ? ` · اتسمع ${mmss(state.listened)}` : ''}`;
-    const timeNode = document.getElementById('quran-time');
-    timeNode.textContent = `${mmss(Math.min(state.elapsed, state.duration || state.elapsed))} / ${mmss(state.duration)}`;
+    document.getElementById('quran-time').textContent = `${mmss(Math.min(state.elapsed, state.duration || state.elapsed))} / ${mmss(state.duration)}`;
     const percent = state.duration > 0 ? Math.min(100, (state.elapsed / state.duration) * 100) : 0;
     document.getElementById('quran-bar').style.width = `${percent}%`;
     document.getElementById('quran-ayah').textContent = ayahMode() ? `آية ${state.ayahIndex + 1} من ${total()}` : 'السورة كاملة';
@@ -75,22 +65,14 @@ function paint() {
     if (retry) retry.hidden = !(state.note && state.status === 'error');
 }
 
-function reset(keepListened = false) {
-    token += 1;
-    intent = 'pause';
-    audio.pause();
-    state.status = 'idle';
-    state.note = '';
-    state.source = '';
-    state.ayahIndex = 0;
-    state.elapsed = 0;
-    state.duration = 0;
-    if (!keepListened) state.listened = 0;
-}
+/* ---------- fetching ---------- */
 
-async function fetchAyah(index, mine) {
+const blobCache = new Map();
+let token = 0;
+
+async function fetchBlob(index, mine) {
     const key = `${reciter().id}-${state.surahN}-${index}`;
-    if (cache.has(key)) return cache.get(key);
+    if (blobCache.has(key)) return blobCache.get(key);
     for (const source of reciter().ayah) {
         try {
             const controller = new AbortController();
@@ -101,8 +83,8 @@ async function fetchAyah(index, mine) {
             if (!response.ok) continue;
             const blob = await response.blob();
             if (!blob.size) continue;
-            if (cache.size > 6) cache.clear();
-            cache.set(key, blob);
+            if (blobCache.size > 8) blobCache.clear();
+            blobCache.set(key, blob);
             state.source = source.label;
             return blob;
         } catch {
@@ -112,49 +94,227 @@ async function fetchAyah(index, mine) {
     return null;
 }
 
-function prefetch(index) {
-    if (index >= total()) return;
-    fetchAyah(index, token).catch(() => undefined);
+/* ---------- web audio: sample-exact ayah chaining ---------- */
+
+const SILENCE = 0.008;      // amplitude below this counts as silence
+const KEEP_TAIL = 0.04;     // keep 40ms of a natural tail
+const KEEP_LEAD = 0.02;
+
+let intent = 'pause';
+let ctx = null;
+let gain = null;
+let chainTimer = null;
+let schedule = [];
+let scheduledEnd = 0;
+let pausedAt = null;
+const decoded = new Map();
+const failed = new Set();
+
+const decodeKey = (index) => `${reciter().id}-${state.surahN}-${index}`;
+
+function ensureContext() {
+    if (!ctx) {
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        ctx = new AudioCtx();
+        gain = ctx.createGain();
+        gain.connect(ctx.destination);
+    }
+    if (ctx.state === 'suspended') ctx.resume().catch(() => undefined);
+    return ctx;
 }
 
-async function playBlob(blob) {
-    if (blobUrl) URL.revokeObjectURL(blobUrl);
-    blobUrl = URL.createObjectURL(blob);
-    audio.src = blobUrl;
-    await audio.play();
+// Find how much silence sits at each end of a decoded ayah, so it can be trimmed.
+function trim(buffer) {
+    let lead = 0;
+    let tail = 0;
+    const data = buffer.getChannelData(0);
+    const step = 32;
+    for (let i = 0; i < data.length; i += step) {
+        if (Math.abs(data[i]) > SILENCE) { lead = i / buffer.sampleRate; break; }
+    }
+    for (let i = data.length - 1; i >= 0; i -= step) {
+        if (Math.abs(data[i]) > SILENCE) { tail = (data.length - 1 - i) / buffer.sampleRate; break; }
+    }
+    return {
+        offset: Math.max(0, lead - KEEP_LEAD),
+        trimEnd: Math.max(0, tail - KEEP_TAIL),
+    };
 }
 
-async function startAyah(index) {
-    const mine = ++token;
-    intent = 'play';
-    state.ayahIndex = index;
-    state.status = 'loading';
-    state.note = '';
-    state.elapsed = 0;
-    state.duration = 0;
-    paint();
-    const blob = await fetchAyah(index, mine);
+async function decodeAyah(index, mine) {
+    const key = decodeKey(index);
+    if (decoded.has(key)) return decoded.get(key);
+    const blob = await fetchBlob(index, mine);
+    if (!blob || mine !== token) return null;
+    try {
+        const arrayBuffer = await blob.arrayBuffer();
+        const buffer = await ctx.decodeAudioData(arrayBuffer);
+        if (decoded.size > 6) decoded.clear();
+        decoded.set(key, buffer);
+        return buffer;
+    } catch {
+        return null;
+    }
+}
+
+function scheduleAyah(index, offset) {
+    const buffer = decoded.get(decodeKey(index));
+    if (!buffer) return false;
+    const cut = trim(buffer);
+    const skip = Math.min(buffer.duration - 0.01, cut.offset + Math.max(0, offset ?? 0));
+    const playLength = Math.max(0.05, buffer.duration - skip - cut.trimEnd);
+    const startAt = Math.max(ctx.currentTime + 0.03, scheduledEnd);
+    const source = ctx.createBufferSource();
+    source.buffer = buffer;
+    source.connect(gain);
+    try {
+        source.start(startAt, skip, playLength);
+    } catch {
+        return false;
+    }
+    schedule.push({ index, start: startAt, end: startAt + playLength, source });
+    scheduledEnd = startAt + playLength;
+    return true;
+}
+
+function pumpChain(mine) {
     if (mine !== token) return;
-    if (!blob) {
+    let nextIndex = schedule.length ? schedule[schedule.length - 1].index + 1 : state.ayahIndex;
+    while (failed.has(nextIndex) && nextIndex < total()) nextIndex += 1;
+    if (nextIndex >= total()) {
+        const last = schedule[schedule.length - 1];
+        const wait = Math.max(0, (last ? last.end : ctx.currentTime) - ctx.currentTime) * 1000 + 120;
+        chainTimer = setTimeout(() => {
+            if (mine !== token) return;
+            if (!schedule.length) return;
+            state.listened += schedule[schedule.length - 1].end - schedule[0].start;
+            schedule = [];
+            state.status = 'idle';
+            state.note = 'خلصت السورة.';
+            paint();
+        }, wait);
+        return;
+    }
+    if (scheduleAyah(nextIndex)) {
+        if (nextIndex === 0) state.ayahIndex = 0;
+        // keep two ayahs ready ahead of what is scheduled
+        void decodeAyah(nextIndex + 1, mine);
+        void decodeAyah(nextIndex + 2, mine);
+        const last = schedule[schedule.length - 1];
+        const delay = Math.max(0, (last.end - ctx.currentTime - 1.5) * 1000);
+        chainTimer = setTimeout(() => pumpChain(mine), delay);
+        return;
+    }
+    // not decoded yet: fetch it, then try again shortly
+    void decodeAyah(nextIndex, mine).then((buffer) => {
+        if (mine !== token) return;
+        if (buffer) {
+            scheduleAyah(nextIndex, null);
+            void decodeAyah(nextIndex + 1, mine);
+            void decodeAyah(nextIndex + 2, mine);
+            const last = schedule[schedule.length - 1];
+            chainTimer = setTimeout(() => pumpChain(mine), Math.max(0, (last.end - ctx.currentTime - 1.5) * 1000));
+        } else {
+            // a broken ayah must not stop the surah
+            failed.add(nextIndex);
+            state.ayahIndex = nextIndex + 1;
+            state.note = 'آية مش راضية تتحمّل، بنكمل اللي بعدها.';
+            paint();
+            chainTimer = setTimeout(() => pumpChain(mine), 200);
+        }
+    });
+}
+
+function startChain(index, offset) {
+    const mine = ++token;
+    ensureContext();
+    schedule = [];
+    pausedAt = null;
+    scheduledEnd = ctx.currentTime + 0.05;
+    state.ayahIndex = index;
+    state.status = 'playing';
+    state.note = '';
+    paint();
+    if (!decoded.has(decodeKey(index))) {
+        state.status = 'loading';
+        paint();
+        void decodeAyah(index, mine).then((buffer) => {
+            if (mine !== token) return;
+            if (!buffer) {
+                state.status = 'error';
+                state.note = 'الشبكة مش جايبة الصوت دلوقتي. جرّب تاني، أو اختار قارئ تاني.';
+                paint();
+                return;
+            }
+            state.status = 'playing';
+            scheduledEnd = ctx.currentTime + 0.05;
+            scheduleAyah(index, offset);
+            pumpChain(mine);
+            paint();
+        });
+        return;
+    }
+    scheduleAyah(index, offset);
+    pumpChain(mine);
+}
+
+function pauseChain() {
+    if (!ctx || !schedule.length) return;
+    const now = ctx.currentTime;
+    const current = schedule.find((entry) => now >= entry.start && now < entry.end) ?? schedule[0];
+    pausedAt = { index: current.index, offset: Math.max(0, now - current.start) };
+    schedule.forEach((entry) => { try { entry.source.stop(); } catch { /* already stopped */ } });
+    schedule = [];
+    clearTimeout(chainTimer);
+}
+
+function stopAll() {
+    token += 1;
+    intent = 'pause';
+    clearTimeout(chainTimer);
+    schedule.forEach((entry) => { try { entry.source.stop(); } catch { /* ignore */ } });
+    schedule = [];
+    pausedAt = null;
+    audio.pause();
+    state.status = 'idle';
+}
+
+/* ---------- single-file streaming (full surah / no per-ayah source) ---------- */
+
+const audio = new Audio();
+audio.preload = 'none';
+let fullIndex = 0;
+let blobUrl = null;
+
+audio.addEventListener('timeupdate', () => {
+    if (schedule.length) return;
+    state.elapsed = audio.currentTime;
+    if (Number.isFinite(audio.duration)) state.duration = audio.duration;
+    paint();
+});
+audio.addEventListener('loadedmetadata', () => {
+    state.elapsed = 0;
+    if (Number.isFinite(audio.duration)) state.duration = audio.duration;
+    paint();
+});
+audio.addEventListener('play', () => { if (!schedule.length) { state.status = 'playing'; paint(); } });
+audio.addEventListener('pause', () => { if (intent === 'pause' && !schedule.length) { state.status = 'paused'; paint(); } });
+audio.addEventListener('ended', () => {
+    state.listened += Number.isFinite(state.duration) ? state.duration : 0;
+    intent = 'pause';
+    state.status = 'idle';
+    state.note = 'خلصت السورة.';
+    paint();
+});
+audio.addEventListener('error', () => {
+    if (isOffline()) {
         state.status = 'error';
-        state.note = 'الشبكة مش جايبة الصوت دلوقتي. جرّب تاني، أو اختار قارئ تاني.';
+        state.note = 'الملف المحفوظ مش راضي يتشغّل. جرّب سورة تانية.';
         paint();
         return;
     }
-    try {
-        await playBlob(blob);
-        if (mine !== token) return;
-        state.status = 'playing';
-        paint();
-        prefetch(index + 1);
-        prefetch(index + 2);
-    } catch {
-        if (mine !== token) return;
-        state.status = 'error';
-        state.note = 'المتصفح منع التشغيل. دوس «تشغيل» تاني.';
-        paint();
-    }
-}
+    if (!ayahMode()) startFull(fullIndex + 1);
+});
 
 async function startFull(index = 0) {
     const mine = ++token;
@@ -188,12 +348,13 @@ async function startFull(index = 0) {
 }
 
 async function startOffline() {
-    token += 1;
+    const mine = ++token;
     intent = 'play';
     state.status = 'loading';
     state.note = '';
     state.elapsed = 0;
     state.duration = 0;
+    paint();
     if (blobUrl) { URL.revokeObjectURL(blobUrl); blobUrl = null; }
     audio.src = offlineUrl(reciter().id, state.surahN);
     state.source = 'محفوظة جوه التطبيق';
@@ -209,72 +370,54 @@ async function startOffline() {
     }
 }
 
+/* ---------- controls ---------- */
+
 function toggle() {
     if (!available(reciter(), state.surahN)) return;
     if (state.status === 'playing') {
-        intent = 'pause';
-        audio.pause();
+        if (schedule.length) { pauseChain(); } else { intent = 'pause'; audio.pause(); }
         state.status = 'paused';
         paint();
         return;
     }
-    if (state.status === 'paused' && audio.src) {
+    if (state.status === 'paused') {
+        if (pausedAt) { startChain(pausedAt.index, pausedAt.offset); return; }
         intent = 'play';
         audio.play().then(() => { state.status = 'playing'; paint(); }).catch(() => { state.status = 'error'; paint(); });
         return;
     }
     if (isOffline()) { startOffline(); return; }
-    if (ayahMode()) { startAyah(state.ayahIndex); return; }
+    if (ayahMode()) { startChain(state.ayahIndex, 0); return; }
     startFull(0);
 }
 
-audio.addEventListener('timeupdate', () => {
-    state.elapsed = audio.currentTime;
-    if (Number.isFinite(audio.duration)) state.duration = audio.duration;
+// keep the displayed ayah and time in step with what is actually sounding
+setInterval(() => {
+    if (!schedule.length || !ctx) return;
+    const now = ctx.currentTime;
+    const current = schedule.find((entry) => now >= entry.start && now < entry.end) ?? schedule[schedule.length - 1];
+    if (!current) return;
+    state.ayahIndex = current.index;
+    state.elapsed = Math.max(0, Math.min(now - current.start, current.end - current.start));
+    state.duration = current.end - current.start;
     paint();
-});
+}, 250);
 
-audio.addEventListener('loadedmetadata', () => {
-    state.elapsed = 0;
-    if (Number.isFinite(audio.duration)) state.duration = audio.duration;
-    paint();
-});
-
-audio.addEventListener('play', () => { state.status = 'playing'; paint(); });
-
-audio.addEventListener('pause', () => {
-    if (intent === 'pause') {
-        state.status = 'paused';
-        paint();
-    }
-});
-
-audio.addEventListener('ended', () => {
-    state.listened += Number.isFinite(state.duration) ? state.duration : 0;
-    if (ayahMode() && state.ayahIndex + 1 < total()) { startAyah(state.ayahIndex + 1); return; }
-    intent = 'pause';
-    state.status = 'idle';
-    state.note = 'خلصت السورة.';
-    paint();
-});
-
-audio.addEventListener('error', () => {
-    if (isOffline()) {
-        state.status = 'error';
-        state.note = 'الملف المحفوظ مش راضي يتشغّل. جرّب سورة تانية.';
-        paint();
-        return;
-    }
-    if (!ayahMode()) startFull(fullIndex + 1);
-});
+// small read-only diagnostic surface: lets the player's timing be checked from the console
+window.__salahi = {
+    schedule: () => schedule.map((entry) => ({ index: entry.index, start: +entry.start.toFixed(3), end: +entry.end.toFixed(3) })),
+    now: () => (ctx ? +ctx.currentTime.toFixed(3) : 0),
+    ayahTrim: (index) => {
+        const buffer = decoded.get(decodeKey(index));
+        return buffer ? { duration: +buffer.duration.toFixed(3), ...trim(buffer) } : null;
+    },
+};
 
 export function stopAudio() {
-    if (!document.getElementById('quran-status')) {
-        token += 1;
-        intent = 'pause';
-        audio.pause();
-    }
+    if (!document.getElementById('quran-status')) stopAll();
 }
+
+/* ---------- view ---------- */
 
 export function renderQuran() {
     const current = reciter();
@@ -304,7 +447,7 @@ export function renderQuran() {
             <div class="pray-actions"><button type="button" class="btn ghost" id="quran-retry" hidden>جرّب تاني</button></div>
         </div>
         ${playable ? '' : `<p class="caption">السورة دي مش متاحة بصوت ${current.name} لحد دلوقتي. اختار سورة تانية أو قارئ تاني.</p>`}
-        <p class="caption">${ayahMode() ? 'بتتشغّل آية آية عشان تبدأ بسرعة على الشبكة الضعيفة.' : isOffline() ? 'السورة دي محفوظة جوه التطبيق وبتشتغل من غير نت.' : 'السورة دي بتتشغّل كاملة من النت، فمحتاجة شبكة أحسن شوية.'}</p>
+        <p class="caption">${ayahMode() ? 'بتتشغّل آية آية متواصلة من غير فراغ، وبتتحمّل قبلها عشان تبدأ بسرعة على الشبكة الضعيفة.' : isOffline() ? 'السورة دي محفوظة جوه التطبيق وبتشتغل من غير نت.' : 'السورة دي بتتشغّل كاملة من النت، فمحتاجة شبكة أحسن شوية.'}</p>
         <div class="pray-chips">
             ${SHORT_SURAHS.map((entry) => `<button type="button" class="chip${entry === chosen.n ? ' is-on' : ''}" data-surah="${entry}">${SURAHS[entry - 1].name}</button>`).join('')}
         </div>
@@ -323,18 +466,24 @@ export function renderQuran() {
 
     view.querySelectorAll('[data-reciter]').forEach((button) => {
         button.addEventListener('click', () => {
-            reset();
+            stopAll();
             state.reciterId = button.dataset.reciter;
             store.set('reciter', state.reciterId);
+            decoded.clear();
+            blobCache.clear();
+            state.ayahIndex = 0;
             renderQuran();
         });
     });
 
     view.querySelectorAll('[data-surah]').forEach((button) => {
         button.addEventListener('click', () => {
-            reset();
+            stopAll();
             state.surahN = Number(button.dataset.surah);
             store.set('surah', state.surahN);
+            decoded.clear();
+            blobCache.clear();
+            state.ayahIndex = 0;
             renderQuran();
         });
     });
