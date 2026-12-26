@@ -695,6 +695,83 @@ p.caption { margin: 8px 0 0; font-size: 12.5px; line-height: 1.7; color: var(--d
 .adhan-title { font-size: 15px; font-weight: 600; color: var(--ds-ink); }
 .adhan-card .caption { margin: 6px 0 0; }
 .adhan-card .pray-actions { margin: 4px 0 0; }
+.salawat-caption { margin: -2px 0 10px; }
+
+
+/* ---------- أحباب رحلوا ---------- */
+
+.memorial-mini {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin: 14px 0 4px;
+    padding: 14px 16px;
+    border: 1px solid var(--ds-hairline);
+    border-radius: 16px;
+    background: var(--surface);
+    text-decoration: none;
+    color: var(--ds-ink);
+}
+
+.memorial-mini-label { font-size: 12px; color: var(--ds-ink-2); }
+.memorial-mini-name { flex: 1; font-family: var(--ds-font-display); font-size: 18px; }
+.memorial-mini-count { font-size: 12px; color: var(--ds-ink-2); }
+
+.memorial-card {
+    border: 1px solid var(--ds-hairline);
+    border-radius: 18px;
+    padding: 18px;
+    margin: 14px 0;
+    background: var(--surface);
+}
+
+.memorial-name {
+    margin: 0 0 10px;
+    font-family: var(--ds-font-display);
+    font-size: 26px;
+    font-weight: 400;
+    color: var(--ds-ink);
+}
+
+.memorial-warm { margin: 0 0 10px; font-size: 14px; color: var(--ds-ink-2); }
+.memorial-dua { margin: 0 0 14px; font-size: 16px; line-height: 1.9; color: var(--ds-ink); }
+
+.memorial-actions { display: flex; align-items: center; gap: 12px; }
+.memorial-actions .btn { flex: 0 0 auto; }
+.memorial-count { font-size: 13px; color: var(--ds-ink-2); }
+
+.memorial-form {
+    margin: 14px 0 0;
+    padding: 16px;
+    border: 1px solid var(--ds-hairline);
+    border-radius: 16px;
+}
+
+.memorial-label { display: block; margin-bottom: 12px; font-size: 13px; color: var(--ds-ink-2); }
+.memorial-label input, .memorial-label textarea {
+    display: block;
+    width: 100%;
+    margin-top: 6px;
+    padding: 10px 12px;
+    border: 1px solid var(--ds-hairline);
+    border-radius: 12px;
+    background: var(--bg);
+    color: var(--ds-ink);
+    font-family: inherit;
+    font-size: 15px;
+}
+
+.pray-memorial {
+    display: block;
+    margin-top: 6px;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--ds-teal);
+    font-family: inherit;
+    font-size: 12px;
+    cursor: pointer;
+}
 
 /* ---------- header, tabs and decorations ---------- */
 

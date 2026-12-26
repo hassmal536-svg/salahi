@@ -74,6 +74,11 @@ function renderTimes() {
         <h2 class="group">مواقيت النهاردة</h2>
         <div class="pray-times" id="times-list"></div>
         <p class="caption">المواقيت محسوبة على طريقة الهيئة المصرية العامة للمساحة، بتوقيت القاهرة.</p>
+        <a class="memorial-mini" href="#/ahbab">
+            <span class="memorial-mini-label">أحباب رحلوا</span>
+            <span class="memorial-mini-name">${memorials.length ? memorialName(memorials[0]) : 'ادعُ لمن تحب'}</span>
+            <span class="memorial-mini-count" id="memorial-count-line">${memorials.length ? (memorials[0].count || 0).toLocaleString('ar-EG') + ' دعوة' : ''}</span>
+        </a>
         <h2 class="group">تنبيه الأذان</h2>
         <div class="adhan-card">
             <div class="adhan-row">
@@ -96,6 +101,9 @@ function renderTimes() {
         </div>
     `);
     bindAdhan();
+    root().querySelectorAll('[data-pray]').forEach((button) => {
+        button.addEventListener('click', () => prayFor(button.dataset.pray));
+    });
     document.getElementById('city').addEventListener('change', async (event) => {
         store.set('city', event.target.value);
         renderTimes();
@@ -137,9 +145,11 @@ function paintTimes() {
             const at = today[key];
             const passed = at ? at.getTime() < now.getTime() : false;
             const isNext = key === next.key && !next.tomorrow;
+            const memorial = passed && memorials.length ? memorials[0] : null;
             return `<div class="pray-time${isNext ? ' is-next' : ''}${passed ? ' is-past' : ''}">
                 <span class="pray-time-name">${PRAYER_LABELS[key]}</span>
                 <span class="pray-time-clock">${clockIn(at)}</span>
+                ${memorial ? `<button type="button" class="pray-memorial" data-pray="${memorial.id}">دعوة لـ ${memorialName(memorial)}</button>` : ''}
             </div>`;
         }).join('');
     }
@@ -330,6 +340,10 @@ function scheduleSalawat() {
     salawatTimer = setTimeout(() => {
         playSalawat();
         scheduleSalawat();
+loadMemorials().then(() => {
+    const path = location.hash.replace(/^#/, '') || '';
+    if (path === '' || path === '/ahbab') route();
+});
     }, nextHour - now);
 }
 
@@ -491,6 +505,140 @@ setInterval(() => {
     }
 }, 15000);
 
+/* ---------- أحباب رحلوا ---------- */
+
+const MEMORIALS_URL = PUSH_URL + '/memorials';
+const NAME_MODE = new URLSearchParams(location.search).get('name') || '';
+let memorials = store.get('memorials', []);
+let memorialNote = '';
+
+function memorialName(item) {
+    const latin = item.nameLatin || '';
+    if (NAME_MODE === 'latin') return latin || item.name;
+    if (NAME_MODE === 'ar') return item.name;
+    if (item.display === 'latin' && latin) return latin;
+    return item.name;
+}
+
+async function loadMemorials() {
+    try {
+        const response = await fetch(MEMORIALS_URL, { cache: 'no-store' });
+        if (!response.ok) return;
+        const data = await response.json();
+        if (Array.isArray(data.memorials)) {
+            memorials = data.memorials;
+            store.set('memorials', memorials);
+        }
+    } catch { /* keep the cached list */ }
+}
+
+async function prayFor(id) {
+    const item = memorials.find((entry) => entry.id === id);
+    if (!item) return;
+    const last = store.get('memorial.prayed', {});
+    const now = Date.now();
+    if (last[id] && now - last[id] < 3600000) {
+        memorialNote = 'دعوتك محسوبة. تقبّل الله.';
+        paintMemorials();
+        return;
+    }
+    try {
+        const response = await fetch(`${MEMORIALS_URL}/${encodeURIComponent(id)}/pray`, { method: 'POST' });
+        const data = await response.json().catch(() => ({}));
+        if (data && typeof data.count === 'number') item.count = data.count;
+        else item.count = (item.count || 0) + 1;
+        store.set('memorials', memorials);
+        store.set('memorial.prayed', { ...last, [id]: now });
+        memorialNote = 'تقبّل الله.';
+    } catch {
+        memorialNote = 'مش قادر أوصل للنت دلوقتي، جرّب تاني.';
+    }
+    paintMemorials();
+}
+
+function paintMemorials() {
+    const nameNode = document.getElementById('memorial-count-line');
+    if (nameNode) {
+        const first = memorials[0];
+        nameNode.textContent = first ? `${(first.count || 0).toLocaleString('ar-EG')} دعوة` : '';
+    }
+    const note = document.getElementById('memorial-note');
+    if (note) {
+        note.textContent = memorialNote;
+        note.hidden = !memorialNote;
+    }
+    document.querySelectorAll('[data-pray-count]').forEach((node) => {
+        const item = memorials.find((entry) => entry.id === node.dataset.prayCount);
+        if (item) node.textContent = `${(item.count || 0).toLocaleString('ar-EG')} دعوة`;
+    });
+}
+
+function renderAhbab() {
+    const cards = memorials.length
+        ? memorials.map((item) => `<div class="memorial-card">
+                <h3 class="memorial-name">${memorialName(item)}</h3>
+                <p class="memorial-warm">كل دعوة منك بتوصلها.</p>
+                <p class="memorial-dua">${item.dua}</p>
+                <div class="memorial-actions">
+                    <button type="button" class="btn memorial-pray" data-pray="${item.id}">ادعي لها</button>
+                    <span class="memorial-count" data-pray-count="${item.id}">${(item.count || 0).toLocaleString('ar-EG')} دعوة</span>
+                </div>
+            </div>`).join('')
+        : '<p class="body">لسه محدش مضاف. من تحت تقدر تضيف اسم حد عزيز عليك.</p>';
+
+    setView(`
+        <p class="body">الدعاء الصادق بيوصل. لو ما كنتش تعرفها، دعوتك ليها من قلبك بتبقى أحلى حاجة توصله.</p>
+        <p class="caption" id="memorial-note" hidden></p>
+        ${cards}
+        <div class="pray-actions"><button type="button" class="btn ghost" id="memorial-edit">إضافة أو تعديل</button></div>
+        <div class="memorial-form" id="memorial-form" hidden>
+            <label class="memorial-label">كلمة السر
+                <input type="password" id="memorial-key" autocomplete="off">
+            </label>
+            <label class="memorial-label">الاسم بالعربي
+                <input type="text" id="memorial-name" value="${memorials[0] ? memorials[0].name : ''}">
+            </label>
+            <label class="memorial-label">الاسم بالحروف اللاتينية (اختياري)
+                <input type="text" id="memorial-latin" value="${memorials[0] ? memorials[0].nameLatin || '' : ''}">
+            </label>
+            <label class="memorial-label">الدعاء
+                <textarea id="memorial-dua" rows="3">${memorials[0] ? memorials[0].dua : ''}</textarea>
+            </label>
+            <div class="pray-actions"><button type="button" class="btn" id="memorial-save">حفظ</button></div>
+        </div>
+    `);
+
+    root().querySelectorAll('[data-pray]').forEach((button) => {
+        button.addEventListener('click', () => prayFor(button.dataset.pray));
+    });
+    document.getElementById('memorial-edit').addEventListener('click', () => {
+        const form = document.getElementById('memorial-form');
+        form.hidden = !form.hidden;
+    });
+    document.getElementById('memorial-save').addEventListener('click', async () => {
+        const key = document.getElementById('memorial-key').value.trim();
+        const name = document.getElementById('memorial-name').value.trim();
+        const latin = document.getElementById('memorial-latin').value.trim();
+        const dua = document.getElementById('memorial-dua').value.trim();
+        if (!name) { memorialNote = 'اكتب الاسم الأول.'; paintMemorials(); return; }
+        try {
+            const response = await fetch(MEMORIALS_URL, {
+                method: 'POST',
+                headers: { 'content-type': 'application/json', 'x-admin-key': key },
+                body: JSON.stringify({ id: memorials[0] ? memorials[0].id : undefined, name, nameLatin: latin, dua }),
+            });
+            if (response.status === 403) { memorialNote = 'كلمة السر مش صح.'; paintMemorials(); return; }
+            await loadMemorials();
+            memorialNote = 'اتحفظ.';
+            renderAhbab();
+        } catch {
+            memorialNote = 'مش قادر أوصل للنت دلوقتي.';
+            paintMemorials();
+        }
+    });
+    paintMemorials();
+}
+
 /* ---------- duas ---------- */
 
 const duaAudio = new Audio();
@@ -585,6 +733,7 @@ const ROUTES = {
     '/adhkar': renderAdhkar,
     '/duas': renderDuas,
     '/quran': renderQuran,
+    '/ahbab': renderAhbab,
 };
 
 function route() {
