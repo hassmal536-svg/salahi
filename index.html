@@ -67,6 +67,23 @@
     <button type="button" class="btn" id="update-btn">تحديث</button>
 </div>
 
+<script>
+    // load the shared memorials list before the app renders, then let it re-render
+    (function () {
+        var URL_MEMORIALS = 'https://salahi-push.hassmal536.workers.dev/memorials';
+        function load() {
+            fetch(URL_MEMORIALS, { cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (data) {
+                if (!data || !data.memorials) return;
+                try {
+                    localStorage.setItem('salahi.memorials', JSON.stringify(data.memorials));
+                } catch (error) { return; }
+                window.dispatchEvent(new HashChangeEvent('hashchange'));
+            }).catch(function () { /* offline: the cached list stays */ });
+        }
+        load();
+        setInterval(load, 120000);
+    })();
+</script>
 <script type="module" src="app.js"></script>
 </body>
 </html>
