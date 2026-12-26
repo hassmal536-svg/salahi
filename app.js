@@ -893,7 +893,7 @@ const SAHABA = [
     },
 ];
 function sahabaArt(index) {
-    const hue = (16 + index * 17) % 360;
+    const hue = 12 + (index % 6) * 5;
     const sunX = 300 - (index % 5) * 22;
     const svg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 220">'
         + '<defs><linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">'
