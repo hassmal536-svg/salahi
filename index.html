@@ -68,27 +68,6 @@
     <button type="button" class="btn" id="update-btn">تحديث</button>
 </div>
 
-<script src="salahi-stories.js"></script>
-<script>
-    // fetch the shared memorials first, then start the app so it renders with them
-    (function () {
-        var started = false;
-        function start() {
-            if (started) return;
-            started = true;
-            import('./app.js').catch(function () {});
-        }
-        var fallback = setTimeout(start, 1500);
-        fetch('https://salahi-push.hassmal536.workers.dev/memorials', { cache: 'no-store' })
-            .then(function (response) { return response.json(); })
-            .then(function (data) {
-                if (data && data.memorials) {
-                    try { localStorage.setItem('salahi.memorials', JSON.stringify(data.memorials)); } catch (error) {}
-                }
-            })
-            .catch(function () {})
-            .then(function () { clearTimeout(fallback); start(); });
-    })();
-</script>
+<script type="module" src="app.js"></script>
 </body>
 </html>

@@ -850,7 +850,7 @@ function renderDuas() {
 }
 
 const SAHABA = [];
-const SAHABA_IMAGES = {'abu-bakr':'abu-bakr.jpg','umar':'umar.jpg','uthman':'uthman.jpg','ali':'ali.jpg','talha':'talha.jpg','zubayr':'zubayr.jpg','abd-al-rahman':'abd-al-rahman.jpg','saad':'saad.jpg','said':'said.jpg','abu-ubaydah':'abu-ubaydah.jpg'};
+const SAHABA_IMAGES = {'abu-bakr':'abu-bakr.webp','umar':'umar.webp','uthman':'uthman.webp','ali':'ali.webp','talha':'talha.webp','zubayr':'zubayr.webp','abd-al-rahman':'abd-al-rahman.webp','saad':'saad.webp','said':'said.webp','abu-ubaydah':'abu-ubaydah.webp'};
 
 function sahabaArt(index, id) {
     if (id && SAHABA_IMAGES[id]) return "url('" + SAHABA_IMAGES[id] + "')";
@@ -935,14 +935,18 @@ function renderSahabaStory(id) {
             window.speechSynthesis.speak(utter);
             listen.textContent = 'وقف القراءة';
         };
-        const audio = new Audio('audio/stories/' + item.id + '.mp3');
-        audio.preload = 'auto';
+        const audio = new Audio();
+        audio.preload = 'none';
         audio.onended = () => { sahabaSpeech = null; listen.textContent = 'اسمع الحكاية'; };
         audio.onerror = () => { sahabaSpeech = null; sayFallback(); };
         sahabaSpeech = audio;
         listen.textContent = 'وقف القراءة';
-        const started = audio.play();
-        if (started) started.catch(() => { sahabaSpeech = null; sayFallback(); });
+        storyAudioSource(item.id).then((src) => {
+            if (sahabaSpeech !== audio) return;
+            audio.src = src;
+            const started = audio.play();
+            if (started) started.catch(() => { sahabaSpeech = null; sayFallback(); });
+        });
     });
 
     root().querySelectorAll('[data-opt]').forEach((button) => {
@@ -963,6 +967,49 @@ function renderSahabaStory(id) {
 }
 
 
+
+/* ---------- stories: lazy text + audio cached on first play ---------- */
+
+const STORY_AUDIO_BASE = location.protocol === 'file:' ? 'https://hassmal536-svg.github.io/salahi/' : '';
+
+// story audio is not shipped inside the app: the first play downloads it and keeps a copy for offline
+async function storyAudioSource(id) {
+    const path = 'audio/stories/' + id + '.mp3';
+    const absolute = STORY_AUDIO_BASE + path;
+    if (!('caches' in window)) return absolute;
+    try {
+        const cache = await caches.open('salahi-story-audio');
+        let response = await cache.match(absolute);
+        if (!response) {
+            response = await fetch(absolute, { cache: 'no-cache' });
+            if (!response || !response.ok) return absolute;
+            cache.put(absolute, response.clone()).catch(() => undefined);
+        }
+        return URL.createObjectURL(await response.blob());
+    } catch (error) {
+        return absolute;
+    }
+}
+
+let storiesLoad = null;
+
+function ensureStories() {
+    if (window.SAHABA_STORIES) return Promise.resolve();
+    if (!storiesLoad) {
+        storiesLoad = new Promise((resolve) => {
+            const tag = document.createElement('script');
+            tag.src = 'salahi-stories.js';
+            tag.onload = tag.onerror = () => resolve();
+            document.head.appendChild(tag);
+        });
+    }
+    return storiesLoad;
+}
+
+function applyStories() {
+    if (!window.SAHABA_STORIES) return;
+    SAHABA.forEach((item) => { if (window.SAHABA_STORIES[item.id]) item.story = window.SAHABA_STORIES[item.id]; });
+}
 
 /* ---------- router ---------- */
 
@@ -990,7 +1037,8 @@ function route() {
         if (href === path || (path === '' && href === '') || (sahabaId && href === '/sahaba')) link.setAttribute('aria-current', 'page');
         else link.removeAttribute('aria-current');
     });
-    render();
+    if (sahabaId || path === '/sahaba') ensureStories().then(applyStories).then(render);
+    else render();
     if (path === '') ticker = setInterval(paintTimes, 1000);
     window.scrollTo(0, 0);
     loadMemorials().then((updated) => { if (updated) render(); });
