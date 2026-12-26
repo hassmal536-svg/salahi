@@ -91,9 +91,10 @@ function renderTimes() {
         </div>
     `);
     bindAdhan();
-    document.getElementById('city').addEventListener('change', (event) => {
+    document.getElementById('city').addEventListener('change', async (event) => {
         store.set('city', event.target.value);
         renderTimes();
+        if (adhanState().push) await syncPushSubscription();
     });
     document.addEventListener('click', onTimesClick);
     paintTimes();
@@ -252,6 +253,60 @@ const ALERT_KEYS = ['fajr', 'dhuhr', 'asr', 'maghrib', 'isha'];
 const adhanAudio = new Audio();
 adhanAudio.preload = 'none';
 
+const PUSH_URL = 'https://salahi-push.hassmal536.workers.dev';
+const VAPID_PUBLIC = 'BOeU_1Vn4OOc8ykivUIsabXJWtsQnMl2Is-Wl9xQ6QNHntXePDkJ0U91r1wUC2rNuyxWu8zvB0UJWqxum4CBckA';
+
+const urlBase64ToUint8Array = (base64) => {
+    const padded = base64 + '='.repeat((4 - (base64.length % 4)) % 4);
+    const raw = atob(padded.replace(/-/g, '+').replace(/_/g, '/'));
+    return Uint8Array.from(raw, (char) => char.charCodeAt(0));
+};
+
+async function syncPushSubscription() {
+    if (!('serviceWorker' in navigator) || !('PushManager' in window)) return { ok: false, reason: 'no-push' };
+    try {
+        const registration = await navigator.serviceWorker.ready;
+        let subscription = await registration.pushManager.getSubscription();
+        if (!subscription) {
+            subscription = await registration.pushManager.subscribe({
+                userVisibleOnly: true,
+                applicationServerKey: urlBase64ToUint8Array(VAPID_PUBLIC),
+            });
+        }
+        const current = city();
+        const response = await fetch(PUSH_URL + '/subscribe', {
+            method: 'POST',
+            headers: { 'content-type': 'application/json' },
+            body: JSON.stringify({
+                subscription: subscription.toJSON(),
+                lat: current.lat,
+                lng: current.lng,
+                city: current.name,
+                prayers: ALERT_KEYS,
+                sound: adhanState().sound,
+            }),
+        });
+        return { ok: response.ok, endpoint: subscription.endpoint };
+    } catch (error) {
+        return { ok: false, reason: String(error).slice(0, 80) };
+    }
+}
+
+async function dropPushSubscription() {
+    if (!('serviceWorker' in navigator) || !('PushManager' in window)) return;
+    try {
+        const registration = await navigator.serviceWorker.ready;
+        const subscription = await registration.pushManager.getSubscription();
+        if (!subscription) return;
+        await fetch(PUSH_URL + '/unsubscribe', {
+            method: 'POST',
+            headers: { 'content-type': 'application/json' },
+            body: JSON.stringify({ endpoint: subscription.endpoint }),
+        });
+        await subscription.unsubscribe();
+    } catch { /* nothing to clean up */ }
+}
+
 const adhanState = () => ({ on: false, sound: 'makkah', last: '', ...store.get('adhan', {}) });
 const saveAdhan = (next) => store.set('adhan', { ...adhanState(), ...next });
 
@@ -268,8 +323,11 @@ function adhanNote() {
     if (permission === 'denied') {
         return 'المتصفح رافض التنبيهات للتطبيق ده. تفتحها من إعدادات الموقع في المتصفح، وبعدها شغّل التنبيه تاني.';
     }
+    if (state.on && state.push) {
+        return 'التنبيه شغال حتى لو التطبيق مقفول: هيوصلك إشعار وقت كل صلاة. دوس على الإشعار يفتح التطبيق ويشغّل الأذان بصوته.';
+    }
     if (state.on) {
-        return 'التنبيه شغال والتطبيق مفتوح: هيوصلك صوت الأذان ورسالة وقت كل صلاة. لو التطبيق مقفول مش هيوصلك حاجة — ده محتاج خدمة إرسال من سيرفر لسه مش موجودة.';
+        return 'التنبيه شغال والتطبيق مفتوح: هيوصلك صوت الأذان ورسالة وقت كل صلاة. (الإرسال والتطبيق مقفول مش متفعّل على الجهاز ده.)';
     }
     return 'شغّل التنبيه عشان يوصلك الأذان وقت كل صلاة والتطبيق مفتوح. دوس «جرّب الأذان» مرة كمان عشان ملف الصوت يتحفظ ويشتغل من غير نت.';
 }
@@ -297,10 +355,18 @@ function playAdhan(label) {
     if (bar) {
         bar.querySelector('[data-adhan-label]').textContent = label;
         bar.hidden = false;
+        delete bar.dataset.needsTap;
     }
     if (!sound.src) return;
     adhanAudio.src = sound.src;
-    adhanAudio.play().catch(() => undefined);
+    const started = adhanAudio.play();
+    if (started) {
+        started.catch(() => {
+            if (!bar) return;
+            bar.dataset.needsTap = '1';
+            bar.querySelector('[data-adhan-label]').textContent = 'دوس عشان تسمع الأذان';
+        });
+    }
 }
 
 function stopAdhan() {
@@ -322,8 +388,9 @@ async function fireAdhan(key, at, test = false) {
 async function toggleAdhan() {
     const state = adhanState();
     if (state.on) {
-        saveAdhan({ on: false });
+        saveAdhan({ on: false, push: false });
         stopAdhan();
+        await dropPushSubscription();
         return;
     }
     if (typeof Notification === 'undefined') {
@@ -332,8 +399,14 @@ async function toggleAdhan() {
     }
     let permission = Notification.permission;
     if (permission === 'default') permission = await Notification.requestPermission().catch(() => 'denied');
-    saveAdhan({ on: permission === 'granted' });
-    if (permission === 'granted') playAdhan('تجربة صوت الأذان');
+    if (permission !== 'granted') {
+        saveAdhan({ on: false, push: false });
+        return;
+    }
+    saveAdhan({ on: true });
+    const result = await syncPushSubscription();
+    saveAdhan({ push: !!result.ok });
+    playAdhan('تجربة صوت الأذان');
 }
 
 function bindAdhan() {
@@ -507,6 +580,25 @@ document.getElementById('install-btn')?.addEventListener('click', async () => {
 
 document.getElementById('install-close')?.addEventListener('click', () => { installBar.hidden = true; });
 document.getElementById('adhan-stop')?.addEventListener('click', stopAdhan);
+document.getElementById('adhan-bar')?.addEventListener('click', (event) => {
+    const bar = event.currentTarget;
+    if (event.target.closest('#adhan-stop')) return;
+    if (bar.dataset.needsTap !== '1') return;
+    delete bar.dataset.needsTap;
+    adhanAudio.play().catch(() => undefined);
+    bar.querySelector('[data-adhan-label]').textContent = 'الأذان شغال';
+});
+
+if ('serviceWorker' in navigator) {
+    navigator.serviceWorker.addEventListener('message', (event) => {
+        if (event.data && event.data.type === 'ADHAN_PUSH') playAdhan('الأذان — حان وقت الصلاة');
+    });
+}
+
+if (new URLSearchParams(location.search).get('adhan') === '1') {
+    history.replaceState(null, '', location.pathname + location.hash);
+    setTimeout(() => playAdhan('الأذان — حان وقت الصلاة'), 500);
+}
 
 window.addEventListener('appinstalled', () => {
     installEvent = null;
