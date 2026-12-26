@@ -1,9 +1,8 @@
 // Service worker for صلاتي. Bump VERSION on every deploy.
-const VERSION = 'v38';
+const VERSION = 'v39';
 const CACHE = 'salahi-' + VERSION;
 const PRECACHE = [
     "./gold.css",
-    "./lib/salahi-reciters.js",
     "./salahi-stories.js",
     "./audio/adhan.mp3",
     "./audio/salawat.mp3",
@@ -18,35 +17,11 @@ const PRECACHE = [
     "./lib/quran.js",
     "./lib/duas.js",
     "./lib/prayer-times.js",
+    "./reciters31.js",
     "./icons/icon-192.png",
     "./icons/icon-512.png",
     "./icons/icon-maskable-512.png",
-    "./icons/apple-touch-icon.png",
-    "./audio/afasy-001.mp3",
-    "./audio/afasy-108.mp3",
-    "./audio/afasy-112.mp3",
-    "./audio/afasy-113.mp3",
-    "./audio/afasy-114.mp3",
-    "./audio/dosari-001.mp3",
-    "./audio/dosari-108.mp3",
-    "./audio/dosari-112.mp3",
-    "./audio/dosari-113.mp3",
-    "./audio/dosari-114.mp3",
-    "./audio/minshawi-001.mp3",
-    "./audio/minshawi-108.mp3",
-    "./audio/minshawi-112.mp3",
-    "./audio/minshawi-113.mp3",
-    "./audio/minshawi-114.mp3",
-    "./audio/muaiqly-001.mp3",
-    "./audio/muaiqly-108.mp3",
-    "./audio/muaiqly-112.mp3",
-    "./audio/muaiqly-113.mp3",
-    "./audio/muaiqly-114.mp3",
-    "./audio/sobhi-001.mp3",
-    "./audio/sobhi-108.mp3",
-    "./audio/sobhi-112.mp3",
-    "./audio/sobhi-113.mp3",
-    "./audio/sobhi-114.mp3"
+    "./icons/apple-touch-icon.png"
 ];
 
 self.addEventListener('install', (event) => {
@@ -153,3 +128,4 @@ self.addEventListener('fetch', (event) => {
         }
     })());
 });
+
