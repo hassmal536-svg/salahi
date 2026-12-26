@@ -791,7 +791,10 @@ function renderDuas() {
 }
 
 const SAHABA = [];
-function sahabaArt(index) {
+const SAHABA_IMAGES = { 'abu-bakr': 'abu-bakr.jpg', umar: 'umar.jpg' };
+
+function sahabaArt(index, id) {
+    if (id && SAHABA_IMAGES[id]) return 'url("images/' + SAHABA_IMAGES[id] + '")';
     const hue = 12 + (index % 6) * 5;
     const sunX = 300 - (index % 5) * 22;
     const svg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 220">'
@@ -813,7 +816,7 @@ function renderSahabaList() {
         <h2 class="group">قصص الصحابة</h2>
         <p class="caption">عشر قصص من سيرة العشرة المبشَّرين بالجنة، والمصادر مكتوبة مع كل قصة.</p>
         <div class="sahaba-list">
-            ${SAHABA.map((s, i) => `<a class="sahaba-item" href="#/sahaba/${s.id}" style="background-image:${sahabaArt(i)}">
+            ${SAHABA.map((s, i) => `<a class="sahaba-item" href="#/sahaba/${s.id}" style="background-image:${sahabaArt(i, s.id)}">
                 <span class="sahaba-shade"></span>
                 <span class="sahaba-name">${s.name}</span>
                 <span class="sahaba-brief">${s.epithet} · ${s.story_title}</span>
@@ -836,7 +839,7 @@ function renderSahabaStory(id) {
     const correct = item.quiz ? item.quiz.correct_index : -1;
     setView(`
         <a class="back-link" href="#/sahaba">رجوع للقصص</a>
-        <div class="sahaba-hero" style="background-image:${sahabaArt(index)}">
+        <div class="sahaba-hero" style="background-image:${sahabaArt(index, item.id)}">
             <h2 class="sahaba-hero-name">${item.name}</h2>
         </div>
         <p class="caption sahaba-meta">${item.epithet} · ${item.story_title}</p>
