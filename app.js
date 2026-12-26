@@ -74,13 +74,6 @@ function renderTimes() {
         <h2 class="group">مواقيت النهاردة</h2>
         <div class="pray-times" id="times-list"></div>
         <p class="caption">المواقيت محسوبة على طريقة الهيئة المصرية العامة للمساحة، بتوقيت القاهرة.</p>
-        <a class="memorial-mini" href="#/ahbab">
-            <span class="memorial-mini-row">
-                <span class="memorial-mini-label">أحباب رحلوا</span>
-                <span class="memorial-mini-name">${memorials.length ? memorialName(memorials[0]) : 'ادعُ لمن تحب'}</span>
-            </span>
-            <span class="memorial-mini-count" id="memorial-count-line">${memorials.length ? (memorials[0].count || 0).toLocaleString('ar-EG') + ' دعوة' : ''}</span>
-        </a>
         <h2 class="group">تنبيه الأذان</h2>
         <div class="adhan-card">
             <div class="adhan-row">
