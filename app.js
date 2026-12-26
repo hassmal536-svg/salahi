@@ -1,4 +1,5 @@
-import { PRAYERS, WEEKDAYS, WEEKDAYS_SHORT, MONTHS, dayKey, shiftDays, logged, streakOf, ADHKAR, fullProgress, DUAS } from './lib/content.js';
+import { PRAYERS, WEEKDAYS, WEEKDAYS_SHORT, MONTHS, dayKey, shiftDays, logged, streakOf, ADHKAR, fullProgress } from './lib/content.js';
+import { DUAS, DUAS_CREDIT } from './lib/duas.js';
 import { PRAYER_KEYS, PRAYER_LABELS, clockIn, nextPrayer, timesFor } from './lib/prayer-times.js';
 import { renderQuran, stopAudio } from './player.js';
 
@@ -54,6 +55,7 @@ function headerLine() {
 function renderTimes() {
     const current = city();
     const hint = store.get('hint', 'show');
+    const adhan = adhanState();
     const options = CITIES.map((entry) => `<option value="${entry.id}"${entry.id === current.id ? ' selected' : ''}>${entry.name}</option>`).join('');
     setView(`
         ${hint === 'show' ? `<div class="pray-hint" id="hint">
@@ -72,7 +74,23 @@ function renderTimes() {
         <h2 class="group">مواقيت النهاردة</h2>
         <div class="pray-times" id="times-list"></div>
         <p class="caption">المواقيت محسوبة على طريقة الهيئة المصرية العامة للمساحة، بتوقيت القاهرة.</p>
+        <h2 class="group">تنبيه الأذان</h2>
+        <div class="adhan-card">
+            <div class="adhan-row">
+                <span class="adhan-title">التنبيه</span>
+                <button type="button" class="chip${adhan.on ? ' is-on' : ''}" id="adhan-toggle">${adhan.on ? 'مفعّل' : 'مقفول'}</button>
+            </div>
+            <div class="adhan-row adhan-sounds">
+                <span class="adhan-title">صوت الأذان</span>
+                <div class="pray-chips">
+                    ${Object.entries(ADHAN_SOUNDS).map(([id, sound]) => `<button type="button" class="chip${adhan.sound === id ? ' is-on' : ''}" data-adhan-sound="${id}">${sound.name}</button>`).join('')}
+                </div>
+            </div>
+            <div class="pray-actions"><button type="button" class="btn ghost" id="adhan-test">جرّب الأذان</button></div>
+            <p class="caption" id="adhan-note">${adhanNote()}</p>
+        </div>
     `);
+    bindAdhan();
     document.getElementById('city').addEventListener('change', (event) => {
         store.set('city', event.target.value);
         renderTimes();
@@ -222,19 +240,220 @@ function renderAdhkar() {
     });
 }
 
+/* ---------- adhan ---------- */
+
+const ADHAN_SOUNDS = {
+    makkah: { name: 'مكة', src: 'https://www.islamcan.com/audio/adhan/azan1.mp3' },
+    egypt: { name: 'مصري', src: 'https://www.islamcan.com/audio/adhan/azan4.mp3' },
+    silent: { name: 'بدون صوت', src: '' },
+};
+const ALERT_KEYS = ['fajr', 'dhuhr', 'asr', 'maghrib', 'isha'];
+
+const adhanAudio = new Audio();
+adhanAudio.preload = 'none';
+
+const adhanState = () => ({ on: false, sound: 'makkah', last: '', ...store.get('adhan', {}) });
+const saveAdhan = (next) => store.set('adhan', { ...adhanState(), ...next });
+
+function notificationApi() {
+    return typeof Notification === 'undefined' ? 'none' : Notification.permission;
+}
+
+function adhanNote() {
+    const state = adhanState();
+    const permission = notificationApi();
+    if (permission === 'none') {
+        return 'التنبيهات على الآيفون بتشتغل بس بعد ما تضيف التطبيق على الشاشة الرئيسية وتفتحه من هناك. على أندرويد بتشتغل عادي.';
+    }
+    if (permission === 'denied') {
+        return 'المتصفح رافض التنبيهات للتطبيق ده. تفتحها من إعدادات الموقع في المتصفح، وبعدها شغّل التنبيه تاني.';
+    }
+    if (state.on) {
+        return 'التنبيه شغال والتطبيق مفتوح: هيوصلك صوت الأذان ورسالة وقت كل صلاة. لو التطبيق مقفول مش هيوصلك حاجة — ده محتاج خدمة إرسال من سيرفر لسه مش موجودة.';
+    }
+    return 'شغّل التنبيه عشان يوصلك الأذان وقت كل صلاة والتطبيق مفتوح. دوس «جرّب الأذان» مرة كمان عشان ملف الصوت يتحفظ ويشتغل من غير نت.';
+}
+
+async function showAdhanNotification(title, body) {
+    if (!('serviceWorker' in navigator) || notificationApi() !== 'granted') return;
+    try {
+        const registration = await navigator.serviceWorker.ready;
+        await registration.showNotification(title, {
+            body,
+            tag: 'salahi-adhan',
+            icon: 'icons/icon-192.png',
+            badge: 'icons/icon-192.png',
+            vibrate: [300, 150, 300, 150, 300],
+            requireInteraction: true,
+            data: { url: './#/' },
+        });
+    } catch { /* the browser may refuse outside an installed app */ }
+}
+
+function playAdhan(label) {
+    const state = adhanState();
+    const sound = ADHAN_SOUNDS[state.sound] ?? ADHAN_SOUNDS.makkah;
+    const bar = document.getElementById('adhan-bar');
+    if (bar) {
+        bar.querySelector('[data-adhan-label]').textContent = label;
+        bar.hidden = false;
+    }
+    if (!sound.src) return;
+    adhanAudio.src = sound.src;
+    adhanAudio.play().catch(() => undefined);
+}
+
+function stopAdhan() {
+    adhanAudio.pause();
+    adhanAudio.removeAttribute('src');
+    const bar = document.getElementById('adhan-bar');
+    if (bar) bar.hidden = true;
+}
+
+async function fireAdhan(key, at, test = false) {
+    if (!test) saveAdhan({ last: `${dayKey(new Date())}:${key}` });
+    playAdhan(test ? 'تجربة صوت الأذان' : `الأذان — ${PRAYER_LABELS[key]}`);
+    await showAdhanNotification(
+        test ? 'صلاتي — تجربة التنبيه' : `حان وقت صلاة ${PRAYER_LABELS[key]}`,
+        test ? 'كده هيوصلك التنبيه وقت كل صلاة والتطبيق مفتوح.' : `${clockIn(at)} · ${city().name}`,
+    );
+}
+
+async function toggleAdhan() {
+    const state = adhanState();
+    if (state.on) {
+        saveAdhan({ on: false });
+        stopAdhan();
+        return;
+    }
+    if (typeof Notification === 'undefined') {
+        saveAdhan({ on: false });
+        return;
+    }
+    let permission = Notification.permission;
+    if (permission === 'default') permission = await Notification.requestPermission().catch(() => 'denied');
+    saveAdhan({ on: permission === 'granted' });
+    if (permission === 'granted') playAdhan('تجربة صوت الأذان');
+}
+
+function bindAdhan() {
+    document.getElementById('adhan-toggle')?.addEventListener('click', async () => {
+        await toggleAdhan();
+        renderTimes();
+    });
+    root().querySelectorAll('[data-adhan-sound]').forEach((button) => {
+        button.addEventListener('click', () => {
+            saveAdhan({ sound: button.dataset.adhanSound });
+            renderTimes();
+        });
+    });
+    document.getElementById('adhan-test')?.addEventListener('click', async () => {
+        if (notificationApi() === 'default') await Notification.requestPermission().catch(() => 'denied');
+        await fireAdhan('dhuhr', new Date(), true);
+    });
+}
+
+// while the app is open, catch the moment a prayer enters
+setInterval(() => {
+    const state = adhanState();
+    if (!state.on) return;
+    const now = new Date();
+    const times = timesFor(now, city());
+    for (const key of ALERT_KEYS) {
+        const at = times[key];
+        if (!at) continue;
+        const passed = now.getTime() - at.getTime();
+        if (passed >= 0 && passed < 120000 && state.last !== `${dayKey(now)}:${key}`) {
+            fireAdhan(key, at);
+            break;
+        }
+    }
+}, 15000);
+
 /* ---------- duas ---------- */
+
+const duaAudio = new Audio();
+duaAudio.preload = 'none';
+let duaPlayingId = null;
+
+function stopDuaAudio() {
+    if (!duaPlayingId) return;
+    duaAudio.pause();
+    duaAudio.removeAttribute('src');
+    paintDua(duaPlayingId, false, 0);
+    duaPlayingId = null;
+}
+
+function paintDua(id, playing, ratio) {
+    const card = document.querySelector(`[data-dua="${id}"]`);
+    if (!card) return;
+    card.classList.toggle('is-playing', playing);
+    const button = card.querySelector('[data-play]');
+    if (button) {
+        button.setAttribute('aria-label', playing ? 'إيقاف' : 'تشغيل');
+        button.innerHTML = playing
+            ? '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="7" y="6" width="3.4" height="12" rx="1"/><rect x="13.6" y="6" width="3.4" height="12" rx="1"/></svg>'
+            : '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.6v12.8l10-6.4z"/></svg>';
+    }
+    const bar = card.querySelector('.dua-progress span');
+    if (bar) bar.style.width = `${Math.max(0, Math.min(100, ratio * 100))}%`;
+}
+
+function playDua(dua) {
+    if (duaPlayingId === dua.id) {
+        stopDuaAudio();
+        return;
+    }
+    stopDuaAudio();
+    duaPlayingId = dua.id;
+    duaAudio.src = dua.audio.src;
+    duaAudio.play().then(() => paintDua(dua.id, true, 0)).catch(() => {
+        duaPlayingId = null;
+        paintDua(dua.id, false, 0);
+        const note = document.getElementById('dua-note');
+        if (note) { note.hidden = false; note.textContent = 'الصوت مش راضي يشتغل. اتأكد من النت وجرّب تاني.'; }
+    });
+}
+
+duaAudio.addEventListener('timeupdate', () => {
+    if (!duaPlayingId) return;
+    const ratio = duaAudio.duration ? duaAudio.currentTime / duaAudio.duration : 0;
+    paintDua(duaPlayingId, true, ratio);
+});
+
+duaAudio.addEventListener('ended', () => {
+    if (!duaPlayingId) return;
+    paintDua(duaPlayingId, false, 0);
+    duaPlayingId = null;
+});
 
 function renderDuas() {
     setView(`
-        <p class="body">أدعية مكتوبة كاملة، من غير صوت ولا فيديو. كل دعاء وجنبه مصدره.</p>
+        <p class="body">كل دعاء مكتوب وجنبه صوته، تسمعه وتقراه في نفس الوقت.</p>
+        <p class="caption" id="dua-note" hidden></p>
         <div class="pray-dua-list">
-            ${DUAS.map((dua) => `<div class="pray-dua">
-                <h3 class="pray-dua-title">${dua.title}</h3>
+            ${DUAS.map((dua) => `<div class="pray-dua" data-dua="${dua.id}">
+                <div class="dua-head">
+                    <h3 class="pray-dua-title">${dua.title}</h3>
+                    <button type="button" class="dua-play" data-play aria-label="تشغيل">
+                        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.6v12.8l10-6.4z"/></svg>
+                    </button>
+                </div>
                 <p class="pray-dua-text">${dua.text}</p>
-                <span class="pray-dua-source">${dua.source}</span>
+                <div class="dua-progress"><span></span></div>
+                <div class="dua-meta">
+                    <span class="pray-dua-source">${dua.source}</span>
+                    <span class="dua-reciter">${dua.audio.reciter} · ${mmss(dua.audio.seconds)}</span>
+                </div>
             </div>`).join('')}
         </div>
+        <p class="caption">${DUAS_CREDIT}</p>
     `);
+
+    root().querySelectorAll('[data-dua]').forEach((card) => {
+        const dua = DUAS.find((entry) => entry.id === card.dataset.dua);
+        card.querySelector('[data-play]').addEventListener('click', () => playDua(dua));
+    });
 }
 
 /* ---------- router ---------- */
@@ -250,6 +469,7 @@ const ROUTES = {
 function route() {
     if (ticker) { clearInterval(ticker); ticker = null; }
     stopAudio();
+    stopDuaAudio();
     const path = location.hash.replace(/^#/, '') || '';
     const render = ROUTES[path] ?? renderTimes;
     document.querySelectorAll('.tabs a').forEach((link) => {
@@ -286,6 +506,7 @@ document.getElementById('install-btn')?.addEventListener('click', async () => {
 });
 
 document.getElementById('install-close')?.addEventListener('click', () => { installBar.hidden = true; });
+document.getElementById('adhan-stop')?.addEventListener('click', stopAdhan);
 
 window.addEventListener('appinstalled', () => {
     installEvent = null;
