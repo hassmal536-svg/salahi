@@ -317,4 +317,24 @@ if ('serviceWorker' in navigator) {
     });
 }
 
+
+/* ---------- theme switch (preview only; the chosen one becomes the default) ---------- */
+
+const THEMES = ['islamic', 'night', 'modern'];
+
+function applyTheme(name) {
+    const theme = THEMES.includes(name) ? name : 'islamic';
+    document.documentElement.dataset.theme = theme;
+    store.set('theme', theme);
+    document.querySelectorAll('[data-theme-set]').forEach((button) => {
+        button.classList.toggle('is-on', button.dataset.themeSet === theme);
+    });
+}
+
+applyTheme(store.get('theme', 'islamic'));
+document.getElementById('theme-switch').addEventListener('click', (event) => {
+    const button = event.target.closest('[data-theme-set]');
+    if (button) applyTheme(button.dataset.themeSet);
+});
+
 window.mmss = mmss;
