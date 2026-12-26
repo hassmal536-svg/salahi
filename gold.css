@@ -428,3 +428,7 @@ body {
     .tabbar a span { font-size: 9.5px !important; }
     .tabbar a .tab-ico { width: 19px; height: 19px; }
 }
+
+/* ===== tab labels v191d ===== */
+.tabbar a span { white-space: normal !important; overflow: visible !important; text-overflow: clip !important; line-height: 1.05; font-size: 9.5px !important; }
+.tabbar { min-height: 66px !important; }
