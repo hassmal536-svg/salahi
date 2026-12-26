@@ -619,14 +619,19 @@ p.caption { margin: 8px 0 0; font-size: 12.5px; line-height: 1.7; color: var(--d
 
 /* ---------- header, tabs and decorations ---------- */
 
-.app-head { display: flex; align-items: center; gap: 12px; padding: 18px 20px 12px; }
+.app-head { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding: 18px 20px 12px; }
 .app-hero { flex: 0 0 auto; width: 44px; height: 44px; color: var(--accent-strong); }
 .app-hero svg { width: 100%; height: 100%; display: block; }
-.app-title { flex: 1; min-width: 0; }
+.app-title { flex: 1 1 150px; min-width: 0; }
+.app-title .date { white-space: nowrap; }
 .app-title h1 { margin: 0; font-size: 26px; font-weight: 700; }
 .app-title .date { margin: 4px 0 0; font-size: 13.5px; color: var(--ds-ink-2); }
 
 .theme-switch { display: flex; gap: 4px; flex: 0 0 auto; }
+
+@media (max-width: 430px) {
+    .theme-switch { order: 3; flex-basis: 100%; margin-top: 2px; }
+}
 .theme-switch button {
     min-height: 30px; padding: 0 9px; border-radius: 999px;
     border: 1px solid var(--ds-hairline); background: var(--surface);
