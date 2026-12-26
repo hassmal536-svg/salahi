@@ -234,3 +234,175 @@ html[data-theme="night"] .pray-big { color: var(--gold-soft); }
 /* ---------- تمرير أنعم ---------- */
 html[data-theme="night"] ::-webkit-scrollbar { width: 8px; }
 html[data-theme="night"] ::-webkit-scrollbar-thumb { background: rgba(232, 199, 102, 0.35); border-radius: 8px; }
+
+
+/* ============================================================
+   ١.٩ — شريط سفلي، عدّاد دائري، صف الصلوات، أقسام، قبلة، مساجد
+   ============================================================ */
+
+/* شريط سفلي ثابت بخمس تابات */
+.tabbar {
+    position: fixed;
+    inset-inline: 12px;
+    bottom: 12px;
+    z-index: 40;
+    margin: 0 auto;
+    max-width: 560px;
+    display: flex;
+    justify-content: space-between;
+    gap: 2px;
+    padding: 8px 10px;
+    border-radius: 24px;
+    background: rgba(14, 23, 48, 0.92);
+    border: 1px solid rgba(232, 199, 102, 0.22);
+    box-shadow: 0 18px 40px rgba(0, 0, 0, 0.6);
+    backdrop-filter: blur(14px);
+}
+.tabbar a {
+    flex: 1 1 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    min-height: 54px;
+    border-radius: 18px;
+    color: var(--ds-ink-2);
+    font-size: 11.5px;
+    font-weight: 600;
+    text-decoration: none;
+}
+.tabbar a .tab-ico { width: 22px; height: 22px; }
+.tabbar a[aria-current="page"] {
+    background: linear-gradient(180deg, rgba(232, 199, 102, 0.22), rgba(232, 199, 102, 0.10));
+    color: var(--gold-soft);
+    box-shadow: inset 0 0 0 1px rgba(232, 199, 102, 0.35);
+}
+body { padding-bottom: 96px; }
+html[data-theme="islamic"] .tabbar { background: rgba(255, 253, 247, 0.94); border-color: rgba(168, 128, 31, 0.28); }
+html[data-theme="islamic"] .tabbar a[aria-current="page"] { background: rgba(168, 128, 31, 0.14); color: #8a6516; box-shadow: inset 0 0 0 1px rgba(168,128,31,0.3); }
+
+/* كارت الصلاة الجاية + العدّاد الدائري */
+.next-card {
+    position: relative;
+    margin: 4px 0 18px;
+    padding: 16px 16px 14px;
+    border-radius: 24px;
+    border: 1px solid rgba(232, 199, 102, 0.22);
+    background:
+        radial-gradient(120% 90% at 85% 0%, rgba(232, 199, 102, 0.14) 0%, rgba(232, 199, 102, 0) 55%),
+        linear-gradient(180deg, rgba(255,255,255,0.04), rgba(255,255,255,0)),
+        #0f1a33;
+    box-shadow: 0 18px 40px rgba(0, 0, 0, 0.5);
+}
+.next-card-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.next-eyebrow { font-size: 12px; letter-spacing: .02em; color: var(--gold-soft); font-weight: 700; }
+.next-at { font-size: 12px; color: var(--ds-ink-2); }
+.next-card-main { display: flex; align-items: center; justify-content: space-between; gap: 14px; margin: 10px 0 14px; }
+.next-name { font-size: 30px; font-weight: 800; color: #fff; line-height: 1.15; display: block; }
+.ring { position: relative; width: 116px; height: 116px; flex: 0 0 auto; }
+.ring svg { width: 100%; height: 100%; transform: rotate(-90deg); }
+.ring-track { fill: none; stroke: rgba(255, 255, 255, 0.10); stroke-width: 6; }
+.ring-fill {
+    fill: none; stroke: url(#none); stroke: var(--gold); stroke-width: 6; stroke-linecap: round;
+    transition: stroke-dashoffset .5s var(--ease);
+    filter: drop-shadow(0 0 6px rgba(232, 199, 102, 0.55));
+}
+.ring-time {
+    position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
+    font-size: 17px; font-weight: 700; color: var(--gold-soft); direction: ltr; letter-spacing: .5px;
+}
+.hero-prayers { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; padding-top: 12px; border-top: 1px solid rgba(232, 199, 102, 0.14); }
+.hp { display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 8px 2px; border-radius: 14px; }
+.hp-ico { width: 26px; height: 26px; color: var(--ds-ink-2); display: inline-flex; }
+.hp-ico svg { width: 100%; height: 100%; }
+.hp-name { font-size: 11.5px; color: var(--ds-ink-2); font-weight: 600; }
+.hp-clock { font-size: 11px; color: var(--ds-ink-4); direction: ltr; }
+.hp.is-past .hp-name, .hp.is-past .hp-clock { opacity: .55; }
+.hp.is-next { background: rgba(232, 199, 102, 0.12); box-shadow: inset 0 0 0 1px rgba(232, 199, 102, 0.30); }
+.hp.is-next .hp-ico { color: var(--gold); }
+.hp.is-next .hp-name { color: #fff; }
+.hp.is-next .hp-clock { color: var(--gold-soft); }
+
+/* أقسام */
+.section-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 0 0 6px; }
+.section-card {
+    display: flex; flex-direction: column; gap: 2px; padding: 14px;
+    border-radius: 18px; text-decoration: none;
+    background: #0f1a33; border: 1px solid rgba(232, 199, 102, 0.16);
+    box-shadow: 0 10px 24px rgba(0, 0, 0, 0.35);
+}
+.section-card .sc-ico { font-size: 20px; color: var(--gold); line-height: 1; }
+.section-card .sc-name { font-size: 14.5px; font-weight: 700; color: var(--ds-ink); }
+.section-card .sc-sub { font-size: 11.5px; color: var(--ds-ink-4); }
+
+/* عدّاد الصلاة على النبي */
+.salawat-card {
+    display: flex; align-items: center; justify-content: space-between; gap: 12px;
+    margin: 12px 0 6px; padding: 14px 16px; border-radius: 20px;
+    background: linear-gradient(180deg, rgba(232,199,102,0.10), rgba(232,199,102,0.03)), #0f1a33;
+    border: 1px solid rgba(232, 199, 102, 0.22);
+}
+.salawat-title { display: block; font-size: 15px; font-weight: 700; color: var(--gold-soft); }
+.salawat-sub { display: block; font-size: 11.5px; color: var(--ds-ink-4); margin-top: 2px; }
+.salawat-btn {
+    min-width: 84px; min-height: 64px; border-radius: 18px; cursor: pointer;
+    border: 1px solid rgba(232, 199, 102, 0.5);
+    background: linear-gradient(180deg, rgba(232,199,102,0.22), rgba(232,199,102,0.08));
+    color: var(--gold-soft); font-size: 26px; font-weight: 800;
+    transition: transform .15s var(--ease), background .15s var(--ease);
+}
+.salawat-btn:active, .salawat-btn.is-pop { transform: scale(.96); background: rgba(232,199,102,0.3); }
+
+/* القبلة */
+.qibla-wrap { display: flex; justify-content: center; margin: 14px 0 8px; }
+.qibla-dial {
+    position: relative; width: 260px; height: 260px; border-radius: 50%;
+    border: 1px solid rgba(232, 199, 102, 0.28);
+    background: radial-gradient(circle at 50% 45%, rgba(232,199,102,0.10) 0%, rgba(0,0,0,0) 60%), #0f1a33;
+    box-shadow: 0 18px 40px rgba(0,0,0,0.55), inset 0 0 0 8px rgba(255,255,255,0.02);
+}
+.qibla-n, .qibla-e, .qibla-s, .qibla-w { position: absolute; font-size: 12px; color: var(--ds-ink-2); }
+.qibla-n { top: 8px; left: 50%; transform: translateX(-50%); color: var(--gold); font-weight: 700; }
+.qibla-s { bottom: 8px; left: 50%; transform: translateX(-50%); }
+.qibla-e { right: 10px; top: 50%; transform: translateY(-50%); }
+.qibla-w { left: 10px; top: 50%; transform: translateY(-50%); }
+.qibla-needle { position: absolute; inset: 0; display: flex; align-items: flex-start; justify-content: center; transform-origin: 50% 50%; }
+.qibla-arrow { margin-top: 22px; width: 0; height: 0; border-left: 11px solid transparent; border-right: 11px solid transparent; border-bottom: 96px solid var(--gold); filter: drop-shadow(0 0 8px rgba(232,199,102,0.6)); }
+.qibla-kaaba { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); font-size: 24px; }
+.qibla-deg { text-align: center; font-size: 26px; font-weight: 800; color: var(--gold-soft); }
+
+/* المساجد */
+.mosque-list { display: flex; flex-direction: column; gap: 8px; margin: 10px 0; }
+.mosque-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 13px 15px; border-radius: 16px; background: #0f1a33; border: 1px solid rgba(232,199,102,0.16); }
+.mosque-name { font-size: 14.5px; font-weight: 600; color: var(--ds-ink); }
+.mosque-km { font-size: 12px; color: var(--gold-soft); direction: ltr; }
+.mosque-skel { height: 48px; border-radius: 16px; background: linear-gradient(90deg, rgba(255,255,255,0.04), rgba(255,255,255,0.09), rgba(255,255,255,0.04)); background-size: 200% 100%; animation: skel 1.2s linear infinite; }
+@keyframes skel { from { background-position: 200% 0; } to { background-position: -200% 0; } }
+
+/* على الموبايل */
+@media (max-width: 430px) {
+    .next-name { font-size: 26px; }
+    .ring { width: 100px; height: 100px; }
+    .ring-time { font-size: 15px; }
+    .app-title h1 { font-size: 28px; }
+    .tabbar { inset-inline: 8px; bottom: 8px; }
+}
+
+/* ضبط الموبايل الضيق (٣٩٠px وأقل) */
+.tabbar a { min-width: 0; }
+.tabbar a span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+@media (max-width: 430px) {
+    .tabbar { inset-inline: 6px; bottom: 8px; padding: 6px 6px; }
+    .tabbar a { font-size: 10px; gap: 2px; min-height: 50px; padding: 0 1px; }
+    .tabbar a .tab-ico { width: 20px; height: 20px; }
+    .pray-times { grid-template-columns: 1fr !important; }
+    .pray-time { flex-wrap: wrap; gap: 4px; }
+    .pray-memorial { font-size: 10.5px; padding: 2px 8px; }
+    .next-name { font-size: 24px; }
+    .hp-clock { font-size: 10px; }
+    .hp-name { font-size: 10.5px; }
+    .hp-ico { width: 22px; height: 22px; }
+    .section-grid { gap: 8px; }
+    .section-card { padding: 12px; }
+}
