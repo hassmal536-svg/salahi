@@ -892,12 +892,30 @@ const SAHABA = [
         src: 'سير أعلام النبلاء — ترجمة أبي عبيدة بن الجراح؛ صحيح البخاري ومسلم',
     },
 ];
+function sahabaArt(index) {
+    const hue = (16 + index * 17) % 360;
+    const sunX = 300 - (index % 5) * 22;
+    const svg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 220">'
+        + '<defs><linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">'
+        + '<stop offset="0" stop-color="hsl(' + hue + ',42%,20%)"/>'
+        + '<stop offset="0.55" stop-color="hsl(' + (hue + 10) + ',55%,38%)"/>'
+        + '<stop offset="1" stop-color="hsl(' + (hue + 22) + ',70%,58%)"/>'
+        + '</linearGradient></defs>'
+        + '<rect width="400" height="220" fill="url(#sky)"/>'
+        + '<circle cx="' + sunX + '" cy="148" r="24" fill="hsl(' + (hue + 30) + ',90%,74%)" opacity="0.92"/>'
+        + '<path d="M0 168 Q 95 128 185 162 T 400 150 L400 220 L0 220Z" fill="hsl(' + hue + ',34%,17%)" opacity="0.88"/>'
+        + '<path d="M0 192 Q 125 160 245 188 T 400 182 L400 220 L0 220Z" fill="hsl(' + hue + ',30%,11%)" opacity="0.96"/>'
+        + '</svg>';
+    return 'url("data:image/svg+xml,' + encodeURIComponent(svg) + '")';
+}
+
 function renderSahabaList() {
     setView(`
         <h2 class="group">قصص الصحابة</h2>
         <p class="caption">مقتطفات من سير أصحاب النبي ﷺ، والمصدر مكتوب مع كل قصة.</p>
         <div class="sahaba-list">
-            ${SAHABA.map((s) => `<a class="sahaba-item" href="#/sahaba/${s.id}">
+            ${SAHABA.map((s, i) => `<a class="sahaba-item" href="#/sahaba/${s.id}" style="background-image:${sahabaArt(i)}">
+                <span class="sahaba-shade"></span>
                 <span class="sahaba-name">${s.name}</span>
                 <span class="sahaba-brief">${s.brief}</span>
             </a>`).join('')}
@@ -908,13 +926,17 @@ function renderSahabaList() {
 function renderSahabaStory(id) {
     const item = SAHABA.find((s) => s.id === id);
     if (!item) { renderSahabaList(); return; }
+    const index = Math.max(0, SAHABA.indexOf(item));
     setView(`
         <a class="back-link" href="#/sahaba">رجوع للقصص</a>
-        <h2 class="group">${item.name}</h2>
+        <div class="sahaba-hero" style="background-image:${sahabaArt(index)}">
+            <h2 class="sahaba-hero-name">${item.name}</h2>
+        </div>
         ${item.body.map((paragraph) => `<p class="body">${paragraph}</p>`).join('')}
         <p class="caption sahaba-src">المصدر: ${item.src}</p>
     `);
 }
+
 
 /* ---------- router ---------- */
 
