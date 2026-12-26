@@ -86,6 +86,11 @@ function renderTimes() {
                     ${Object.entries(ADHAN_SOUNDS).map(([id, sound]) => `<button type="button" class="chip${adhan.sound === id ? ' is-on' : ''}" data-adhan-sound="${id}">${sound.name}</button>`).join('')}
                 </div>
             </div>
+            <div class="adhan-row">
+                <span class="adhan-title">تذكير كل ساعة</span>
+                <button type="button" class="chip${salawatOn() ? ' is-on' : ''}" id="salawat-toggle">${salawatOn() ? 'مفعّل' : 'مقفول'}</button>
+            </div>
+            <p class="caption salawat-caption">بيقولهالك بصوت مسجّل: «${SALAWAT.text}» مرة كل ساعة، والتطبيق مفتوح.</p>
             <div class="pray-actions"><button type="button" class="btn ghost" id="adhan-test">جرّب الأذان</button></div>
             <p class="caption" id="adhan-note">${adhanNote()}</p>
         </div>
@@ -292,6 +297,42 @@ async function syncPushSubscription() {
     }
 }
 
+const SALAWAT = {
+    src: 'https://audio.opendua.org/hisn/v0.0.3/OD-098.mp3',
+    seconds: 9,
+    text: 'اللهم صل وسلم على نبينا محمد',
+};
+const salawatAudio = new Audio();
+salawatAudio.preload = 'none';
+let salawatTimer = null;
+
+const salawatOn = () => store.get('salawat', true) !== false;
+
+function playSalawat() {
+    salawatAudio.src = SALAWAT.src;
+    const started = salawatAudio.play();
+    if (started) started.catch(() => undefined);
+    const bar = document.getElementById('adhan-bar');
+    if (bar) {
+        bar.querySelector('[data-adhan-label]').textContent = 'صلّ على النبي ﷺ';
+        bar.hidden = false;
+        delete bar.dataset.needsTap;
+    }
+    showAdhanNotification('صلّ على النبي ﷺ', SALAWAT.text);
+}
+
+// a spoken salawat once an hour, on the hour, while the app is open
+function scheduleSalawat() {
+    if (salawatTimer) { clearTimeout(salawatTimer); salawatTimer = null; }
+    if (!salawatOn()) return;
+    const now = Date.now();
+    const nextHour = Math.ceil((now + 60000) / 3600000) * 3600000;
+    salawatTimer = setTimeout(() => {
+        playSalawat();
+        scheduleSalawat();
+    }, nextHour - now);
+}
+
 async function dropPushSubscription() {
     if (!('serviceWorker' in navigator) || !('PushManager' in window)) return;
     try {
@@ -372,6 +413,8 @@ function playAdhan(label) {
 function stopAdhan() {
     adhanAudio.pause();
     adhanAudio.removeAttribute('src');
+    salawatAudio.pause();
+    salawatAudio.removeAttribute('src');
     const bar = document.getElementById('adhan-bar');
     if (bar) bar.hidden = true;
 }
@@ -419,6 +462,11 @@ function bindAdhan() {
             saveAdhan({ sound: button.dataset.adhanSound });
             renderTimes();
         });
+    });
+    document.getElementById('salawat-toggle')?.addEventListener('click', () => {
+        store.set('salawat', !salawatOn());
+        scheduleSalawat();
+        renderTimes();
     });
     document.getElementById('adhan-test')?.addEventListener('click', async () => {
         if (notificationApi() === 'default') await Notification.requestPermission().catch(() => 'denied');
@@ -657,6 +705,8 @@ function applyTheme(name) {
         button.classList.toggle('is-on', button.dataset.themeSet === choice);
     });
 }
+
+scheduleSalawat();
 
 applyTheme(store.get('theme', 'night'));
 document.getElementById('theme-switch').addEventListener('click', (event) => {
