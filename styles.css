@@ -646,12 +646,12 @@ html[data-theme="islamic"] {
     --ds-ink: #241f19; --ds-ink-2: #6d6255; --ds-ink-4: #b3a897;
     --ds-hairline: #e3d7c4; --ds-teal: #1f5c4d;
     --accent-strong: #cbb287;
-    --bg-image: url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20width%3D%2796%27%20height%3D%2796%27%3E%3Cg%20fill%3D%27none%27%20stroke%3D%27%23c9b79b%27%20stroke-width%3D%271.1%27%3E%3Cpath%20d%3D%27M48%206%2058%2038%2090%2048%2058%2058%2048%2090%2038%2058%206%2048%2038%2038Z%27%2F%3E%3Ccircle%20cx%3D%2748%27%20cy%3D%2748%27%20r%3D%275%27%2F%3E%3C%2Fg%3E%3C%2Fsvg%3E"); --bg-size: 96px 96px; --bg-opacity: 0.55;
+    --bg-image: url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20width%3D%2772%27%20height%3D%2772%27%3E%3Cg%20fill%3D%27none%27%20stroke%3D%27%23cdbb9e%27%20stroke-opacity%3D%270.55%27%20stroke-width%3D%271%27%3E%3Cpath%20d%3D%27M36%205%2043%2029%2067%2036%2043%2043%2036%2067%2029%2043%205%2036%2029%2029Z%27%2F%3E%3Ccircle%20cx%3D%2736%27%20cy%3D%2736%27%20r%3D%273.4%27%2F%3E%3C%2Fg%3E%3C%2Fsvg%3E") --bg-size: 96px 96px; --bg-opacity: 0.55;
 }
 html[data-theme="islamic"] body {
     background-color: #f4ede1;
     background-image: var(--bg-image);
-    background-size: 96px 96px;
+    background-size: 72px 72px;
 }
 html[data-theme="islamic"] .app-head {
     background: #17352c; color: #f7f1e4;
@@ -661,6 +661,7 @@ html[data-theme="islamic"] .app-title h1 { color: #f9f4e8; }
 html[data-theme="islamic"] .app-title .date { color: #c6d6cc; }
 html[data-theme="islamic"] .theme-switch button { background: rgba(255,255,255,0.10); border-color: rgba(255,255,255,0.24); color: #e9e3d5; }
 html[data-theme="islamic"] .theme-switch button.is-on { background: #e8dcc4; border-color: #e8dcc4; color: #17352c; }
+html[data-theme="islamic"] .tabs { background: rgba(255,253,248,0.86); }
 html[data-theme="islamic"] .card { box-shadow: 0 8px 22px rgba(35,32,28,0.07); }
 html[data-theme="islamic"] .pray-card,
 html[data-theme="islamic"] .pray-time,
