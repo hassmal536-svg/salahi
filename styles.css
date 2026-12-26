@@ -733,7 +733,7 @@ p.caption { margin: 8px 0 0; font-size: 12.5px; line-height: 1.7; color: var(--d
 .sahaba-brief { position: relative; padding: 0 16px 14px; font-size: 12.5px; line-height: 1.65; color: rgba(255,255,255,0.9); text-shadow: 0 1px 6px rgba(0,0,0,0.7); }
 .sahaba-hero { position: relative; display: flex; align-items: flex-end; min-height: 152px; margin: 0 0 16px; padding: 16px; border-radius: 18px; overflow: hidden; background-size: cover; background-position: center; }
 .sahaba-hero::after { content: ""; position: absolute; inset: 0; background: linear-gradient(to top, rgba(8,12,20,0.86), rgba(8,12,20,0.15)); }
-.sahaba-hero-name { position: relative; margin: 0; font-family: var(--ds-font-display); font-size: 22px; color: #fff; text-shadow: 0 1px 8px rgba(0,0,0,0.55); }
+.sahaba-hero-name { position: relative; z-index: 2; margin: 0; font-family: var(--ds-font-display); font-size: 22px; color: #fff; text-shadow: 0 1px 8px rgba(0,0,0,0.55); }
 .back-link { display: inline-block; margin: 0 0 8px; font-size: 13px; font-weight: 600; color: var(--ds-teal); text-decoration: none; }
 .sahaba-src { margin-top: 16px; }
 .sahaba-meta { margin: -6px 0 12px; }
