@@ -906,7 +906,7 @@ function sahabaArt(index) {
         + '<path d="M0 168 Q 95 128 185 162 T 400 150 L400 220 L0 220Z" fill="hsl(' + hue + ',34%,17%)" opacity="0.88"/>'
         + '<path d="M0 192 Q 125 160 245 188 T 400 182 L400 220 L0 220Z" fill="hsl(' + hue + ',30%,11%)" opacity="0.96"/>'
         + '</svg>';
-    return 'url("data:image/svg+xml,' + encodeURIComponent(svg) + '")';
+        return "url('data:image/svg+xml," + encodeURIComponent(svg) + "')";
 }
 
 function renderSahabaList() {
