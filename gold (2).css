@@ -1,0 +1,236 @@
+/* ============================================================
+   صلاتي — هوية «أسود وذهبي» (طبقة تحسين فوق styles.css)
+   تُحمّل بعد styles.css، فتغلب متغيّرات الثيمات الأصلية.
+   ============================================================ */
+
+:root {
+    --gold: #e8c766;
+    --gold-soft: #f5dfa0;
+    --gold-deep: #b8922f;
+    --ink-on-gold: #17130a;
+    --radius-card: 22px;
+    --radius-pill: 999px;
+    --ease: cubic-bezier(.22, .61, .36, 1);
+}
+
+/* ---------- ليلي: أسود + ذهبي ---------- */
+html[data-theme="night"] {
+    --ds-page: #080d1c;
+    --surface: #0e1730;
+    --ds-ink: #f3f1e6;
+    --ds-ink-2: #a9b4cc;
+    --ds-ink-4: #6b7794;
+    --ds-hairline: rgba(232, 199, 102, 0.20);
+    --ds-teal: var(--gold);
+    --accent-strong: var(--gold-soft);
+    --bg-image: url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20width%3D%27140%27%20height%3D%27140%27%3E%3Cg%20fill%3D%27%23d4af37%27%3E%3Ccircle%20cx%3D%2718%27%20cy%3D%2724%27%20r%3D%270.9%27%20opacity%3D%270.35%27%2F%3E%3Ccircle%20cx%3D%2784%27%20cy%3D%2714%27%20r%3D%270.7%27%20opacity%3D%270.25%27%2F%3E%3Ccircle%20cx%3D%27106%27%20cy%3D%2762%27%20r%3D%270.9%27%20opacity%3D%270.3%27%2F%3E%3Ccircle%20cx%3D%2744%27%20cy%3D%2786%27%20r%3D%270.6%27%20opacity%3D%270.22%27%2F%3E%3Ccircle%20cx%3D%27118%27%20cy%3D%27116%27%20r%3D%270.8%27%20opacity%3D%270.26%27%2F%3E%3C/g%3E%3C/svg%3E");
+    --bg-size: 140px 140px;
+}
+
+html[data-theme="night"] body {
+    background-color: #080d1c;
+    background-image:
+        var(--bg-image),
+        radial-gradient(120% 70% at 50% -10%, rgba(232, 199, 102, 0.20) 0%, rgba(232, 199, 102, 0.05) 40%, rgba(0, 0, 0, 0) 70%),
+        radial-gradient(140% 90% at 50% 0%, #132347 0%, #0b1226 55%, #070c18 100%);
+    background-size: 140px 140px, cover, cover;
+    background-attachment: scroll, fixed, fixed;
+}
+
+/* ---------- هادئ (نهارًا): ورق كريمي + ذهبي ---------- */
+html[data-theme="islamic"] {
+    --ds-page: #f7f1e4;
+    --surface: #fffdf7;
+    --ds-ink: #2a2419;
+    --ds-ink-2: #6f6553;
+    --ds-ink-4: #a79c88;
+    --ds-hairline: rgba(168, 128, 31, 0.22);
+    --ds-teal: #a8801f;
+    --accent-strong: #8a6516;
+}
+
+html[data-theme="islamic"] .btn,
+html[data-theme="islamic"] .chip.is-on,
+html[data-theme="islamic"] .tabs a[aria-current="page"] {
+    color: #fffdf7;
+}
+
+html[data-theme="islamic"] body {
+    background-image:
+        radial-gradient(110% 60% at 50% -10%, rgba(232, 199, 102, 0.22) 0%, rgba(255, 253, 247, 0) 60%),
+        linear-gradient(180deg, #fbf6ea 0%, #f7f1e4 55%, #f3ecdd 100%);
+}
+
+/* ---------- حديث: يبقى كما هو لكن بلمسة ذهبية ---------- */
+html[data-theme="modern"] { --ds-teal: #c8862b; --accent-strong: #b0741f; }
+
+/* ---------- كروت وأسطح ---------- */
+.card,
+.dua-card,
+.quiz-card,
+.lesson-card,
+.pray-hint,
+.pray-card,
+.pray-time,
+.pray-surah-cell,
+.chip,
+.bar,
+.dialog-card {
+    transition: transform .18s var(--ease), box-shadow .18s var(--ease), border-color .18s var(--ease), background-color .18s var(--ease);
+}
+
+html[data-theme="night"] .card {
+    background: linear-gradient(180deg, rgba(255, 255, 255, 0.035) 0%, rgba(255, 255, 255, 0) 42%), var(--surface);
+    border: 1px solid var(--ds-hairline);
+    border-radius: var(--radius-card);
+    box-shadow: 0 18px 40px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.04);
+}
+
+html[data-theme="night"] .pray-card,
+html[data-theme="night"] .pray-time,
+html[data-theme="night"] .pray-surah-cell,
+html[data-theme="night"] .chip,
+html[data-theme="night"] .dua-card,
+html[data-theme="night"] .quiz-card,
+html[data-theme="night"] .lesson-card {
+    background: #0f1a33;
+    border: 1px solid rgba(232, 199, 102, 0.14);
+    box-shadow: 0 8px 20px rgba(0, 0, 0, 0.38);
+}
+
+html[data-theme="night"] .pray-hint {
+    background: rgba(232, 199, 102, 0.07);
+    border-color: rgba(232, 199, 102, 0.22);
+}
+
+/* ---------- أزرار وشرائح ---------- */
+.btn {
+    background: linear-gradient(180deg, var(--gold-soft) 0%, var(--gold) 55%, var(--gold-deep) 100%);
+    border: 1px solid rgba(255, 255, 255, 0.18);
+    color: var(--ink-on-gold);
+    border-radius: var(--radius-pill);
+    font-weight: 700;
+    letter-spacing: 0;
+    box-shadow: 0 10px 24px rgba(232, 199, 102, 0.26);
+}
+.btn:hover { transform: translateY(-1px); box-shadow: 0 14px 30px rgba(232, 199, 102, 0.32); }
+.btn:active { transform: translateY(0) scale(.99); }
+
+html[data-theme="night"] .btn,
+html[data-theme="night"] .tabs a[aria-current="page"],
+html[data-theme="night"] .chip.is-on,
+html[data-theme="night"] .theme-switch button.is-on {
+    color: var(--ink-on-gold);
+}
+
+html[data-theme="night"] .btn.ghost {
+    background: #0d1730;
+    border-color: rgba(232, 199, 102, 0.28);
+    color: var(--gold-soft);
+    box-shadow: none;
+}
+
+.chip { border-radius: 14px; font-size: 14.5px; }
+.chip.is-on {
+    background: linear-gradient(180deg, var(--gold-soft), var(--gold));
+    border-color: var(--gold);
+    color: var(--ink-on-gold);
+    box-shadow: 0 8px 18px rgba(232, 199, 102, 0.25);
+}
+
+.tabs {
+    background: rgba(255, 255, 255, 0.03);
+    border: 1px solid var(--ds-hairline);
+    border-radius: 20px;
+    padding: 5px;
+    gap: 5px;
+    backdrop-filter: blur(10px);
+}
+.tabs a { border-radius: 15px; font-weight: 700; }
+.tabs a[aria-current="page"] {
+    background: linear-gradient(180deg, var(--gold-soft), var(--gold));
+    color: var(--ink-on-gold);
+    box-shadow: 0 8px 18px rgba(232, 199, 102, 0.28);
+}
+html[data-theme="night"] .tabs { background: rgba(255, 255, 255, 0.035); border-color: rgba(232, 199, 102, 0.16); }
+
+/* ---------- ترويسة ---------- */
+html[data-theme="night"] .app-title h1,
+html[data-theme="islamic"] .app-title h1 {
+    background: linear-gradient(90deg, var(--gold-soft) 0%, var(--gold) 45%, var(--gold-deep) 100%);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+    font-size: 34px;
+    letter-spacing: 0;
+}
+html[data-theme="night"] .app-hero { color: var(--gold); }
+html[data-theme="night"] .app-title .date { color: var(--ds-ink-2); }
+
+/* ---------- تايبوجرافي عربي أوضح ---------- */
+h2.group {
+    font-size: 20px;
+    font-weight: 700;
+    color: var(--ds-ink);
+    position: relative;
+    padding-bottom: 8px;
+}
+h2.group::after {
+    content: "";
+    position: absolute;
+    inset-inline-start: 0;
+    bottom: 0;
+    width: 46px;
+    height: 3px;
+    border-radius: 3px;
+    background: linear-gradient(90deg, var(--gold), rgba(232, 199, 102, 0));
+}
+p.body { font-size: 15.5px; line-height: 1.95; }
+p.caption { font-size: 12.8px; line-height: 1.75; }
+
+.pray-big { color: var(--ds-ink); font-weight: 700; }
+html[data-theme="night"] .pray-big { color: var(--gold-soft); }
+
+/* ---------- شريط التقدم ---------- */
+.pray-bar { background: rgba(255, 255, 255, 0.07); border-radius: var(--radius-pill); overflow: hidden; }
+.pray-bar span,
+#quran-bar {
+    background: linear-gradient(90deg, var(--gold-deep), var(--gold) 45%, var(--gold-soft));
+    box-shadow: 0 0 12px rgba(232, 199, 102, 0.5);
+    transition: width .3s var(--ease);
+}
+
+/* ---------- كروت الصحابة ---------- */
+.sahaba-item {
+    border-radius: 20px;
+    border: 1px solid rgba(232, 199, 102, 0.22);
+    box-shadow: 0 14px 32px rgba(0, 0, 0, 0.5);
+    transition: transform .18s var(--ease), box-shadow .18s var(--ease);
+}
+.sahaba-item:hover { transform: translateY(-2px); box-shadow: 0 20px 40px rgba(0, 0, 0, 0.6); }
+.sahaba-name { font-size: 20px; font-weight: 700; }
+.sahaba-hero { border-radius: 20px; overflow: hidden; border: 1px solid rgba(232, 199, 102, 0.22); }
+.lesson-card { border-inline-start: 3px solid var(--gold); }
+
+/* ---------- حالات ---------- */
+.quiz-option.is-correct { background: rgba(72, 187, 120, 0.18); border-color: #48bb78; }
+.quiz-option.is-wrong { background: rgba(229, 62, 62, 0.16); border-color: #e53e3e; }
+
+/* ---------- حركة دخول خفيفة ---------- */
+@keyframes goldRise {
+    from { opacity: 0; transform: translateY(6px); }
+    to { opacity: 1; transform: translateY(0); }
+}
+#view > * { animation: goldRise .28s var(--ease) both; }
+#view > *:nth-child(2) { animation-delay: .03s; }
+#view > *:nth-child(3) { animation-delay: .06s; }
+#view > *:nth-child(4) { animation-delay: .09s; }
+
+@media (prefers-reduced-motion: reduce) {
+    #view > * { animation: none; }
+    .btn, .card, .sahaba-item { transition: none; }
+}
+
+/* ---------- تمرير أنعم ---------- */
+html[data-theme="night"] ::-webkit-scrollbar { width: 8px; }
+html[data-theme="night"] ::-webkit-scrollbar-thumb { background: rgba(232, 199, 102, 0.35); border-radius: 8px; }
