@@ -178,7 +178,7 @@ function paintTimes() {
     const hero = document.getElementById('hero-prayers');
     if (hero) {
         const signature2 = current.id + '-' + dayKey(now) + '-' + next.key;
-        if (hero.dataset.signature !== signature2) {
+        if (hero.dataset.signature !== signature2 && typeof PRAYER_ICONS !== 'undefined') {
             hero.dataset.signature = signature2;
             hero.innerHTML = PRAYER_KEYS.filter(function (k) { return k !== 'sunrise'; }).map(function (key) {
                 const at = today[key];
@@ -1138,14 +1138,15 @@ var PRAYER_ICONS = {
     isha: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M14.4 4.2a6.8 6.8 0 1 0 5 10.4 5.6 5.6 0 0 1-5-10.4z"/><path d="M5.4 6.6l.7 1.7 1.7.7-1.7.7-.7 1.7-.7-1.7L3 9l1.7-.7z" fill="currentColor" stroke="none"/></svg>'
 };
 
-const KAABA = { lat: 21.4225, lng: 39.8262 };
+function kaabaCoords() { return { lat: 21.4225, lng: 39.8262 }; }
 
 function qiblaBearing(lat, lng) {
     const rad = (d) => d * Math.PI / 180;
     const deg = (r) => r * 180 / Math.PI;
-    const dLng = rad(KAABA.lng - lng);
+    const K = kaabaCoords();
+    const dLng = rad(K.lng - lng);
     const y = Math.sin(dLng);
-    const x = Math.cos(rad(lat)) * Math.tan(rad(KAABA.lat)) - Math.sin(rad(lat)) * Math.cos(dLng);
+    const x = Math.cos(rad(lat)) * Math.tan(rad(K.lat)) - Math.sin(rad(lat)) * Math.cos(dLng);
     return (deg(Math.atan2(y, x)) + 360) % 360;
 }
 
@@ -1169,7 +1170,7 @@ function renderQibla() {
         </div>
         <div class="qibla-deg"><span>${Math.round(bearing)}°</span></div>
         <p class="body">حطّ الموبايل أفقي على إيدك، وخلّي أعلى الشاشة ناحية الشمال، وبعدها لف الموبايل لحد ما السهم يبقى في اتجاه القبلة.</p>
-        <p class="caption">الحساب من إحداثيات المدينة المختارة إلى الكعبة (${KAABA.lat}, ${KAABA.lng}). البوصلة المغناطيسية في الموبايل بتفرق شوية عن الشمال الحقيقي، فخُد الاتجاه كتقريب.</p>
+        <p class="caption">الحساب من إحداثيات المدينة المختارة إلى الكعبة (${kaabaCoords().lat}, ${kaabaCoords().lng}). البوصلة المغناطيسية في الموبايل بتفرق شوية عن الشمال الحقيقي، فخُد الاتجاه كتقريب.</p>
     `);
 }
 
