@@ -1,4 +1,3 @@
-        <h2 class="group">أحباب رحلوا</h2>
 import { PRAYERS, WEEKDAYS, WEEKDAYS_SHORT, MONTHS, dayKey, shiftDays, logged, streakOf, ADHKAR, fullProgress } from './lib/content.js';
 import { DUAS, DUAS_CREDIT } from './lib/duas.js';
 import { PRAYER_KEYS, PRAYER_LABELS, clockIn, nextPrayer, timesFor } from './lib/prayer-times.js';
@@ -585,6 +584,7 @@ function renderAhbab() {
         : '<p class="body">لسه محدش مضاف. من تحت تقدر تضيف اسم حد عزيز عليك.</p>';
 
     setView(`
+        <h2 class="group">أحباب رحلوا</h2>
         <p class="body">الدعاء الصادق بيوصل. لو ما كنتش تعرفها، دعوتك ليها من قلبك بتبقى أحلى حاجة توصله.</p>
         <p class="caption" id="memorial-note" hidden></p>
         ${cards}
