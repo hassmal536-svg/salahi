@@ -1,11 +1,11 @@
 <!doctype html>
-<html lang="ar" dir="rtl" data-theme="islamic">
+<html lang="ar" dir="rtl" data-theme="night">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>صلاتي</title>
 <meta name="description" content="مواقيت الصلاة والأذكار والأدعية والقرآن في مكان واحد، وتشتغل من غير نت.">
-<meta name="theme-color" content="#17352c">
+<meta name="theme-color" content="#0d1524">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icons/icon-192.png">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
@@ -16,8 +16,8 @@
 <script>
     try {
         var forced = new URLSearchParams(location.search).get('theme');
-        var saved = JSON.parse(localStorage.getItem('salahi.theme') || '"islamic"');
-        document.documentElement.dataset.theme = forced || saved;
+        var saved = JSON.parse(localStorage.getItem('salahi.theme') || '"night"');
+        document.documentElement.dataset.theme = forced || (saved === 'auto' ? 'night' : saved);
     } catch (error) { /* keep the default */ }
 </script>
 </head>
@@ -38,6 +38,7 @@
             <button type="button" data-theme-set="islamic">هادئ</button>
             <button type="button" data-theme-set="night">ليلي</button>
             <button type="button" data-theme-set="modern">حديث</button>
+            <button type="button" data-theme-set="auto">تلقائي</button>
         </div>
     </header>
     <nav class="tabs" aria-label="أقسام التطبيق">

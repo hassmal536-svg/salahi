@@ -318,23 +318,40 @@ if ('serviceWorker' in navigator) {
 }
 
 
-/* ---------- theme switch (preview only; the chosen one becomes the default) ---------- */
+/* ---------- theme switch ---------- */
 
-const THEMES = ['islamic', 'night', 'modern'];
+const THEMES = ['night', 'islamic', 'modern', 'auto'];
+const THEME_COLOR = { night: '#0d1524', islamic: '#17352c', modern: '#ffe6cf' };
+
+function resolvedTheme(name) {
+    if (name !== 'auto') return name;
+    const now = new Date();
+    const times = timesFor(now, city());
+    const maghrib = times.maghrib ? times.maghrib.getTime() : Infinity;
+    const fajr = times.fajr ? times.fajr.getTime() : 0;
+    const nightNow = now.getTime() >= maghrib || now.getTime() < fajr;
+    return nightNow ? 'night' : 'islamic';
+}
 
 function applyTheme(name) {
-    const theme = THEMES.includes(name) ? name : 'islamic';
+    const choice = THEMES.includes(name) ? name : 'night';
+    const theme = resolvedTheme(choice);
     document.documentElement.dataset.theme = theme;
-    store.set('theme', theme);
+    store.set('theme', choice);
+    const meta = document.querySelector('meta[name="theme-color"]');
+    if (meta) meta.setAttribute('content', THEME_COLOR[theme] ?? '#0d1524');
     document.querySelectorAll('[data-theme-set]').forEach((button) => {
-        button.classList.toggle('is-on', button.dataset.themeSet === theme);
+        button.classList.toggle('is-on', button.dataset.themeSet === choice);
     });
 }
 
-applyTheme(store.get('theme', 'islamic'));
+applyTheme(store.get('theme', 'night'));
 document.getElementById('theme-switch').addEventListener('click', (event) => {
     const button = event.target.closest('[data-theme-set]');
     if (button) applyTheme(button.dataset.themeSet);
 });
+setInterval(() => {
+    if (store.get('theme', 'night') === 'auto') applyTheme('auto');
+}, 60000);
 
 window.mmss = mmss;
