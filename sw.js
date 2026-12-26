@@ -77,6 +77,10 @@ self.addEventListener('push', (event) => {
         requireInteraction: true,
         data: { url: './#/' },
     }));
+    event.waitUntil((async () => {
+        const all = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
+        all.forEach((client) => client.postMessage({ type: 'ADHAN_PUSH' }));
+    })());
 });
 
 self.addEventListener('notificationclick', (event) => {
