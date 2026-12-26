@@ -1,5 +1,5 @@
 // Service worker for صلاتي. Bump VERSION on every deploy.
-const VERSION = 'v8';
+const VERSION = 'v10';
 const CACHE = 'salahi-' + VERSION;
 const PRECACHE = [
     "./",
@@ -11,6 +11,7 @@ const PRECACHE = [
     "./lib/content.js",
     "./lib/surahs.js",
     "./lib/quran.js",
+    "./lib/duas.js",
     "./lib/prayer-times.js",
     "./icons/icon-192.png",
     "./icons/icon-512.png",
@@ -62,13 +63,54 @@ self.addEventListener('message', (event) => {
     if (event.data && event.data.type === 'SKIP_WAITING') self.skipWaiting();
 });
 
+
+// Push is wired so a sender can reach installed copies; nothing sends yet.
+self.addEventListener('push', (event) => {
+    let data = {};
+    try { data = event.data ? event.data.json() : {}; } catch { data = { body: event.data ? event.data.text() : '' }; }
+    event.waitUntil(self.registration.showNotification(data.title || 'صلاتي', {
+        body: data.body || 'حان وقت الصلاة',
+        tag: 'salahi-adhan',
+        icon: './icons/icon-192.png',
+        badge: './icons/icon-192.png',
+        vibrate: [300, 150, 300, 150, 300],
+        requireInteraction: true,
+        data: { url: './#/' },
+    }));
+});
+
+self.addEventListener('notificationclick', (event) => {
+    event.notification.close();
+    event.waitUntil((async () => {
+        const all = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
+        const open = all.find((client) => client.url.includes(self.registration.scope));
+        if (open) { await open.focus(); open.postMessage({ type: 'ADHAN_OPEN' }); return; }
+        await self.clients.openWindow('./#/');
+    })());
+});
+
 const offlinePage = () => caches.match('./index.html');
 
 self.addEventListener('fetch', (event) => {
     const request = event.request;
     if (request.method !== 'GET') return;
     const url = new URL(request.url);
-    if (url.origin !== self.location.origin) return; // Quran audio streams straight from the network
+    const AUDIO_HOSTS = ['audio.opendua.org', 'everyayah.com', 'cdn.islamic.network', 'cdn.mp3quran.net', 'www.islamcan.com'];
+    if (url.origin !== self.location.origin) {
+        // recitation and adhan audio: keep a copy after the first play so it works offline
+        if (!AUDIO_HOSTS.some((host) => url.hostname === host || url.hostname.endsWith('.' + host))) return;
+        event.respondWith((async () => {
+            const cached = await caches.match(request);
+            if (cached) return cached;
+            const fresh = await fetch(request);
+            if (fresh && (fresh.ok || fresh.type === 'opaque')) {
+                const cache = await caches.open(CACHE);
+                cache.put(request, fresh.clone()).catch(() => undefined);
+            }
+            return fresh;
+        })());
+        return;
+    }
 
     if (request.mode === 'navigate') {
         event.respondWith((async () => {
