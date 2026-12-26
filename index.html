@@ -15,8 +15,9 @@
 <link rel="stylesheet" href="styles.css">
 <script>
     try {
+        var forced = new URLSearchParams(location.search).get('theme');
         var saved = JSON.parse(localStorage.getItem('salahi.theme') || '"islamic"');
-        document.documentElement.dataset.theme = saved;
+        document.documentElement.dataset.theme = forced || saved;
     } catch (error) { /* keep the default */ }
 </script>
 </head>
