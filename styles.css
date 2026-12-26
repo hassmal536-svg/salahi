@@ -617,6 +617,85 @@ p.caption { margin: 8px 0 0; font-size: 12.5px; line-height: 1.7; color: var(--d
 .bar .btn { min-height: 38px; padding: 0 14px; font-size: 14px; }
 .bar .btn.ghost { min-width: 38px; padding: 0; }
 
+
+/* ---------- duas audio + adhan ---------- */
+
+.dua-head {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin: 0 0 8px;
+}
+
+.dua-head .pray-dua-title { margin: 0; flex: 1; }
+
+.dua-play {
+    flex: 0 0 auto;
+    width: 44px;
+    height: 44px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border: 1px solid var(--ds-hairline);
+    border-radius: 50%;
+    background: var(--surface);
+    color: var(--ds-ink);
+    cursor: pointer;
+}
+
+.dua-play svg { width: 20px; height: 20px; fill: currentColor; }
+.pray-dua.is-playing .dua-play { background: var(--ds-teal); border-color: var(--ds-teal); color: #fff; }
+
+.dua-progress {
+    height: 3px;
+    margin: 12px 0 0;
+    border-radius: 999px;
+    background: var(--ds-hairline);
+    overflow: hidden;
+}
+
+.dua-progress span {
+    display: block;
+    width: 0;
+    height: 100%;
+    background: var(--ds-teal);
+    transition: width 0.25s linear;
+}
+
+.dua-meta {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    margin-top: 10px;
+}
+
+.dua-meta .pray-dua-source { margin: 0; }
+.dua-reciter { font-size: 12px; color: var(--ds-ink-2); }
+
+.adhan-card {
+    border: 1px solid var(--ds-hairline);
+    border-radius: 16px;
+    padding: 14px 16px;
+    margin-top: 4px;
+}
+
+.adhan-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 10px;
+}
+
+.adhan-row .chip { width: auto; padding: 0 16px; }
+.adhan-sounds { align-items: flex-start; flex-direction: column; gap: 8px; }
+.adhan-sounds .pray-chips { display: flex; gap: 8px; flex-wrap: wrap; width: 100%; }
+.adhan-sounds .chip { flex: 1 1 0; }
+.adhan-title { font-size: 15px; font-weight: 600; color: var(--ds-ink); }
+.adhan-card .caption { margin: 6px 0 0; }
+.adhan-card .pray-actions { margin: 4px 0 0; }
+
 /* ---------- header, tabs and decorations ---------- */
 
 .app-head { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding: 18px 20px 12px; }
