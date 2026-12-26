@@ -75,8 +75,10 @@ function renderTimes() {
         <div class="pray-times" id="times-list"></div>
         <p class="caption">المواقيت محسوبة على طريقة الهيئة المصرية العامة للمساحة، بتوقيت القاهرة.</p>
         <a class="memorial-mini" href="#/ahbab">
-            <span class="memorial-mini-label">أحباب رحلوا</span>
-            <span class="memorial-mini-name">${memorials.length ? memorialName(memorials[0]) : 'ادعُ لمن تحب'}</span>
+            <span class="memorial-mini-row">
+                <span class="memorial-mini-label">أحباب رحلوا</span>
+                <span class="memorial-mini-name">${memorials.length ? memorialName(memorials[0]) : 'ادعُ لمن تحب'}</span>
+            </span>
             <span class="memorial-mini-count" id="memorial-count-line">${memorials.length ? (memorials[0].count || 0).toLocaleString('ar-EG') + ' دعوة' : ''}</span>
         </a>
         <h2 class="group">تنبيه الأذان</h2>
@@ -569,7 +571,6 @@ function paintMemorials() {
 function renderAhbab() {
     const cards = memorials.length
         ? memorials.map((item) => `<div class="memorial-card">
-                <h3 class="memorial-name">${memorialName(item)}</h3>
                 <p class="memorial-warm">كل دعوة منك بتوصلها.</p>
                 <p class="memorial-dua">${item.dua}</p>
                 <div class="memorial-actions">
@@ -580,7 +581,7 @@ function renderAhbab() {
         : '<p class="body">لسه محدش مضاف. من تحت تقدر تضيف اسم حد عزيز عليك.</p>';
 
     setView(`
-        <h2 class="group">أحباب رحلوا</h2>
+        <h2 class="group memorial-title">أحباب رحلوا<span class="memorial-title-name">${memorials.length ? memorialName(memorials[0]) : ''}</span></h2>
         <p class="body">الدعاء الصادق بيوصل. لو ما كنتش تعرفها، دعوتك ليها من قلبك بتبقى أحلى حاجة توصله.</p>
         <p class="caption" id="memorial-note" hidden></p>
         ${cards}
