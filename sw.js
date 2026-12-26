@@ -1,7 +1,8 @@
 // Service worker for صلاتي. Bump VERSION on every deploy.
-const VERSION = 'v33';
+const VERSION = 'v34';
 const CACHE = 'salahi-' + VERSION;
 const PRECACHE = [
+    "./lib/salahi-reciters.js",
     "./salahi-stories.js",
     "./audio/adhan.mp3",
     "./audio/salawat.mp3",
