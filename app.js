@@ -180,7 +180,7 @@ function paintTimes() {
         const signature2 = current.id + '-' + dayKey(now) + '-' + next.key;
         if (hero.dataset.signature !== signature2) {
             hero.dataset.signature = signature2;
-            hero.innerHTML = PRAYER_KEYS.map(function (key) {
+            hero.innerHTML = PRAYER_KEYS.filter(function (k) { return k !== 'sunrise'; }).map(function (key) {
                 const at = today[key];
                 const isNext = key === next.key && !next.tomorrow;
                 const passed = at ? at.getTime() < now.getTime() : false;
