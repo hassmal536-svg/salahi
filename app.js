@@ -66,14 +66,42 @@ function renderTimes() {
             <label for="city">المدينة</label>
             <select id="city">${options}</select>
         </div>
-        <div class="pray-next">
-            <span class="pray-next-label" id="next-label">باقي على</span>
-            <span class="pray-next-time" id="countdown">--:--:--</span>
-            <span class="pray-next-at" id="next-at"></span>
+        <div class="next-card">
+            <div class="next-card-top">
+                <span class="next-eyebrow">الصلاة الجاية</span>
+                <span class="next-at" id="next-at"></span>
+            </div>
+            <div class="next-card-main">
+                <div class="next-name-wrap">
+                    <span class="next-name" id="next-label">باقي على</span>
+                </div>
+                <div class="ring">
+                    <svg viewBox="0 0 120 120" aria-hidden="true">
+                        <circle class="ring-track" cx="60" cy="60" r="52"></circle>
+                        <circle class="ring-fill" id="ring-fill" cx="60" cy="60" r="52"></circle>
+                    </svg>
+                    <span class="ring-time" id="countdown">--:--:--</span>
+                </div>
+            </div>
+            <div class="hero-prayers" id="hero-prayers"></div>
         </div>
         <h2 class="group">مواقيت النهاردة</h2>
         <div class="pray-times" id="times-list"></div>
         <p class="caption">المواقيت محسوبة على طريقة الهيئة المصرية العامة للمساحة، بتوقيت القاهرة.</p>
+        <h2 class="group">أقسام التطبيق</h2>
+        <div class="section-grid">
+            <a class="section-card" href="#/adhkar"><span class="sc-ico">۞</span><span class="sc-name">الأذكار</span><span class="sc-sub">أذكار الصباح والمساء</span></a>
+            <a class="section-card" href="#/duas"><span class="sc-ico">﷽</span><span class="sc-name">الأدعية</span><span class="sc-sub">أدعية مأثورة</span></a>
+            <a class="section-card" href="#/sahaba"><span class="sc-ico">✦</span><span class="sc-name">قصص الصحابة</span><span class="sc-sub">العشرة المبشرون</span></a>
+            <a class="section-card" href="#/ahbab"><span class="sc-ico">♡</span><span class="sc-name">أحباب رحلوا</span><span class="sc-sub">دعاء لمن رحل</span></a>
+        </div>
+        <div class="salawat-card">
+            <div class="salawat-text">
+                <span class="salawat-title">صلّ على النبي ﷺ</span>
+                <span class="salawat-sub">عدّادك اليوم</span>
+            </div>
+            <button type="button" class="salawat-btn" id="salawat-count"><span id="salawat-num">0</span></button>
+        </div>
         <h2 class="group">تنبيه الأذان</h2>
         <div class="adhan-card">
             <div class="adhan-row">
@@ -96,6 +124,7 @@ function renderTimes() {
         </div>
     `);
     bindAdhan();
+    bindExtras();
     root().querySelectorAll('[data-pray]').forEach((button) => {
         button.addEventListener('click', () => prayFor(button.dataset.pray));
     });
@@ -131,6 +160,37 @@ function paintTimes() {
     label.textContent = next.tomorrow ? 'باقي على فجر بكرة' : `باقي على ${PRAYER_LABELS[next.key]}`;
     document.getElementById('countdown').textContent = `${ar2(hours)}:${ar2(minutes)}:${ar2(seconds)}`;
     document.getElementById('next-at').textContent = `${PRAYER_LABELS[next.key]} ${clockIn(next.at)} · ${current.name}`;
+
+    const ring = document.getElementById('ring-fill');
+    if (ring) {
+        const idx = PRAYER_KEYS.indexOf(next.key);
+        let prevAt = null;
+        if (next.tomorrow) prevAt = today.isha || null;
+        else if (idx > 0) prevAt = today[PRAYER_KEYS[idx - 1]] || null;
+        else prevAt = today.fajr ? new Date(today.fajr.getTime() - 6 * 3600000) : null;
+        const span = prevAt ? Math.max(60000, next.at.getTime() - prevAt.getTime()) : 3 * 3600000;
+        const done = Math.min(1, Math.max(0, 1 - left / span));
+        const C = 2 * Math.PI * 52;
+        ring.setAttribute('stroke-dasharray', String(C));
+        ring.setAttribute('stroke-dashoffset', String(C * (1 - done)));
+    }
+
+    const hero = document.getElementById('hero-prayers');
+    if (hero) {
+        const signature2 = current.id + '-' + dayKey(now) + '-' + next.key;
+        if (hero.dataset.signature !== signature2) {
+            hero.dataset.signature = signature2;
+            hero.innerHTML = PRAYER_KEYS.map(function (key) {
+                const at = today[key];
+                const isNext = key === next.key && !next.tomorrow;
+                const passed = at ? at.getTime() < now.getTime() : false;
+                return '<div class="hp' + (isNext ? ' is-next' : '') + (passed ? ' is-past' : '') + '">'
+                    + '<span class="hp-ico">' + PRAYER_ICONS[key] + '</span>'
+                    + '<span class="hp-name">' + PRAYER_LABELS[key] + '</span>'
+                    + '<span class="hp-clock">' + clockIn(at) + '</span></div>';
+            }).join('');
+        }
+    }
 
     const list = document.getElementById('times-list');
     const signature = `${current.id}-${dayKey(now)}-${next.key}`;
@@ -914,6 +974,8 @@ const ROUTES = {
     '/quran': renderQuran,
     '/ahbab': renderAhbab,
     '/sahaba': renderSahabaList,
+    '/qibla': renderQibla,
+    '/mosques': renderMosques,
 };
 
 function route() {
@@ -1064,3 +1126,114 @@ SAHABA.push({"id": "said", "name": "سعيد بن زيد رضي الله عنه"
 if (window.SAHABA_STORIES) SAHABA.forEach(function (s) { if (window.SAHABA_STORIES[s.id]) s.story = window.SAHABA_STORIES[s.id]; });
 
 if (location.hash.indexOf('sahaba') > -1) route();
+
+
+/* ---------- prayer icons + qibla + mosques + counter ---------- */
+
+const PRAYER_ICONS = {
+    fajr: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M15.6 3.2a7.4 7.4 0 1 0 4.4 11.3A6 6 0 0 1 15.6 3.2z"/><circle cx="18.6" cy="5.4" r="0.9" fill="currentColor" stroke="none"/></svg>',
+    dhuhr: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.6v2.2M12 19.2v2.2M2.6 12h2.2M19.2 12h2.2M5.4 5.4l1.6 1.6M17 17l1.6 1.6M18.6 5.4L17 7M7 17l-1.6 1.6"/></svg>',
+    asr: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="12" cy="13" r="4"/><path d="M12 3.4v2M4.6 13H2.6M21.4 13h-2M6.2 7.2 4.8 5.8M17.8 7.2l1.4-1.4M3 20.4h18"/></svg>',
+    maghrib: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M3 17.6h18"/><path d="M6.6 17.6a5.4 5.4 0 0 1 10.8 0"/><path d="M12 6.2v2.6M5.6 9.2 4.4 8M18.4 9.2 19.6 8"/><path d="M8 20.6h8"/></svg>',
+    isha: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M14.4 4.2a6.8 6.8 0 1 0 5 10.4 5.6 5.6 0 0 1-5-10.4z"/><path d="M5.4 6.6l.7 1.7 1.7.7-1.7.7-.7 1.7-.7-1.7L3 9l1.7-.7z" fill="currentColor" stroke="none"/></svg>'
+};
+
+const KAABA = { lat: 21.4225, lng: 39.8262 };
+
+function qiblaBearing(lat, lng) {
+    const rad = (d) => d * Math.PI / 180;
+    const deg = (r) => r * 180 / Math.PI;
+    const dLng = rad(KAABA.lng - lng);
+    const y = Math.sin(dLng);
+    const x = Math.cos(rad(lat)) * Math.tan(rad(KAABA.lat)) - Math.sin(rad(lat)) * Math.cos(dLng);
+    return (deg(Math.atan2(y, x)) + 360) % 360;
+}
+
+function renderQibla() {
+    const current = city();
+    const bearing = qiblaBearing(current.lat, current.lng);
+    setView(`
+        <h2 class="group">اتجاه القبلة</h2>
+        <p class="caption">${current.name} · ${Math.round(bearing)}° من الشمال</p>
+        <div class="qibla-wrap">
+            <div class="qibla-dial">
+                <span class="qibla-n">ش</span>
+                <span class="qibla-e">ق</span>
+                <span class="qibla-s">ج</span>
+                <span class="qibla-w">غ</span>
+                <div class="qibla-needle" style="transform: rotate(${bearing}deg)">
+                    <span class="qibla-arrow"></span>
+                </div>
+                <div class="qibla-kaaba">🕋</div>
+            </div>
+        </div>
+        <div class="qibla-deg"><span>${Math.round(bearing)}°</span></div>
+        <p class="body">حطّ الموبايل أفقي على إيدك، وخلّي أعلى الشاشة ناحية الشمال، وبعدها لف الموبايل لحد ما السهم يبقى في اتجاه القبلة.</p>
+        <p class="caption">الحساب من إحداثيات المدينة المختارة إلى الكعبة (${KAABA.lat}, ${KAABA.lng}). البوصلة المغناطيسية في الموبايل بتفرق شوية عن الشمال الحقيقي، فخُد الاتجاه كتقريب.</p>
+    `);
+}
+
+function distanceKm(a, b) {
+    const R = 6371;
+    const rad = (d) => d * Math.PI / 180;
+    const dLat = rad(b.lat - a.lat);
+    const dLng = rad(b.lng - a.lng);
+    const s = Math.sin(dLat / 2) ** 2 + Math.cos(rad(a.lat)) * Math.cos(rad(b.lat)) * Math.sin(dLng / 2) ** 2;
+    return 2 * R * Math.asin(Math.sqrt(s));
+}
+
+async function renderMosques() {
+    const current = city();
+    setView(`
+        <h2 class="group">أقرب المساجد</h2>
+        <p class="caption">${current.name} · في حدود ٣ كم</p>
+        <div class="mosque-list" id="mosque-list">
+            <div class="mosque-skel"></div><div class="mosque-skel"></div><div class="mosque-skel"></div>
+        </div>
+    `);
+    const list = document.getElementById('mosque-list');
+    if (!list) return;
+    const query = '[out:json][timeout:20];node(around:3000,' + current.lat + ',' + current.lng + ')["amenity"="place_of_worship"]["religion"="muslim"];out body 12;';
+    try {
+        const response = await fetch('https://overpass-api.de/api/interpreter', {
+            method: 'POST',
+            headers: { 'content-type': 'application/x-www-form-urlencoded' },
+            body: 'data=' + encodeURIComponent(query),
+        });
+        if (!response.ok) throw new Error('bad status');
+        const data = await response.json();
+        const rows = (data.elements || [])
+            .filter((el) => el.lat && el.lon)
+            .map((el) => ({ name: (el.tags && (el.tags.name || el.tags['name:ar'])) || 'مسجد', km: distanceKm(current, { lat: el.lat, lng: el.lon }) }))
+            .sort((a, b) => a.km - b.km)
+            .slice(0, 8);
+        if (!rows.length) {
+            list.innerHTML = '<p class="body">مفيش مساجد مسجّلة على الخريطة في النطاق ده. جرّب مدينة تانية أو زوّد النطاق.</p>';
+            return;
+        }
+        list.innerHTML = rows.map((row) => '<div class="mosque-row"><span class="mosque-name">' + row.name + '</span><span class="mosque-km">' + row.km.toFixed(1) + ' كم</span></div>').join('');
+    } catch (error) {
+        list.innerHTML = '<p class="body">محتاج نت عشان أجيب المساجد القريبة. جرّب تاني والنت شغال.</p>';
+    }
+}
+
+function salawatToday() {
+    const today = dayKey(new Date());
+    const saved = store.get('salawat_count', {});
+    return saved.day === today ? Number(saved.n || 0) : 0;
+}
+
+function bindExtras() {
+    const button = document.getElementById('salawat-count');
+    const num = document.getElementById('salawat-num');
+    if (!button || !num) return;
+    num.textContent = String(salawatToday());
+    button.addEventListener('click', () => {
+        const today = dayKey(new Date());
+        const next = salawatToday() + 1;
+        store.set('salawat_count', { day: today, n: next });
+        num.textContent = String(next);
+        button.classList.add('is-pop');
+        setTimeout(() => button.classList.remove('is-pop'), 220);
+    });
+}
