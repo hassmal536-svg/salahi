@@ -791,7 +791,7 @@ function renderDuas() {
 }
 
 const SAHABA = [];
-const SAHABA_IMAGES = { 'abu-bakr': 'abu-bakr.jpg', umar: 'umar.jpg' };
+const SAHABA_IMAGES = {'abu-bakr':'abu-bakr.jpg','umar':'umar.jpg','uthman':'uthman.jpg','ali':'ali.jpg','talha':'talha.jpg','zubayr':'zubayr.jpg','abd-al-rahman':'abd-al-rahman.jpg','saad':'saad.jpg','said':'said.jpg','abu-ubaydah':'abu-ubaydah.jpg'};
 
 function sahabaArt(index, id) {
     if (id && SAHABA_IMAGES[id]) return "url('" + SAHABA_IMAGES[id] + "')";
