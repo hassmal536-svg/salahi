@@ -1,3 +1,4 @@
+        <h2 class="group">أحباب رحلوا</h2>
 import { PRAYERS, WEEKDAYS, WEEKDAYS_SHORT, MONTHS, dayKey, shiftDays, logged, streakOf, ADHKAR, fullProgress } from './lib/content.js';
 import { DUAS, DUAS_CREDIT } from './lib/duas.js';
 import { PRAYER_KEYS, PRAYER_LABELS, clockIn, nextPrayer, timesFor } from './lib/prayer-times.js';
