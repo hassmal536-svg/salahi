@@ -96,16 +96,6 @@ function renderTimes() {
         </div>
     `);
     bindAdhan();
-    const ownBox = root().querySelector('#own-dua');
-    const ownSave = root().querySelector('#own-dua-save');
-    if (ownBox && ownSave) {
-        ownSave.addEventListener('click', () => {
-            store.set('ownDua', ownBox.value.trim());
-            const note = root().querySelector('#own-dua-note');
-            if (note) note.textContent = 'اتحفظ على جهازك';
-        });
-    }
-
     root().querySelectorAll('[data-pray]').forEach((button) => {
         button.addEventListener('click', () => prayFor(button.dataset.pray));
     });
@@ -672,6 +662,16 @@ function renderAhbab() {
             <div class="pray-actions"><button type="button" class="btn" id="memorial-save">حفظ</button></div>
         </div>
     `);
+
+    const ownBox = root().querySelector('#own-dua');
+    const ownSave = root().querySelector('#own-dua-save');
+    if (ownBox && ownSave) {
+        ownSave.addEventListener('click', () => {
+            store.set('ownDua', ownBox.value.trim());
+            const note = root().querySelector('#own-dua-note');
+            if (note) note.textContent = 'اتحفظ على جهازك';
+        });
+    }
 
     root().querySelectorAll('[data-pray]').forEach((button) => {
         button.addEventListener('click', () => prayFor(button.dataset.pray));
