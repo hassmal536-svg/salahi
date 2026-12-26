@@ -185,7 +185,7 @@ function paintTimes() {
                 const isNext = key === next.key && !next.tomorrow;
                 const passed = at ? at.getTime() < now.getTime() : false;
                 return '<div class="hp' + (isNext ? ' is-next' : '') + (passed ? ' is-past' : '') + '">'
-                    + '<span class="hp-ico">' + PRAYER_ICONS[key] + '</span>'
+                    + '<span class="hp-ico">' + ((typeof PRAYER_ICONS !== 'undefined' && PRAYER_ICONS[key]) || '') + '</span>'
                     + '<span class="hp-name">' + PRAYER_LABELS[key] + '</span>'
                     + '<span class="hp-clock">' + clockIn(at) + '</span></div>';
             }).join('');
@@ -1130,7 +1130,7 @@ if (location.hash.indexOf('sahaba') > -1) route();
 
 /* ---------- prayer icons + qibla + mosques + counter ---------- */
 
-const PRAYER_ICONS = {
+var PRAYER_ICONS = {
     fajr: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M15.6 3.2a7.4 7.4 0 1 0 4.4 11.3A6 6 0 0 1 15.6 3.2z"/><circle cx="18.6" cy="5.4" r="0.9" fill="currentColor" stroke="none"/></svg>',
     dhuhr: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.6v2.2M12 19.2v2.2M2.6 12h2.2M19.2 12h2.2M5.4 5.4l1.6 1.6M17 17l1.6 1.6M18.6 5.4L17 7M7 17l-1.6 1.6"/></svg>',
     asr: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="12" cy="13" r="4"/><path d="M12 3.4v2M4.6 13H2.6M21.4 13h-2M6.2 7.2 4.8 5.8M17.8 7.2l1.4-1.4M3 20.4h18"/></svg>',
