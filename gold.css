@@ -418,3 +418,13 @@ body {
 .tabbar a .tab-ico { width: 21px; height: 21px; }
 .wrap { padding-bottom: calc(112px + env(safe-area-inset-bottom, 0px)) !important; }
 #view { padding-bottom: 6px; }
+
+/* ===== tab spacing v191b ===== */
+.tabbar { inset-inline: 8px !important; max-width: 620px !important; }
+.tabbar a { font-size: 10px !important; letter-spacing: 0 !important; padding: 3px 1px !important; }
+.tabbar a span { font-size: 10px !important; text-overflow: clip; }
+@media (max-width: 430px) {
+    .tabbar a { font-size: 9.5px !important; }
+    .tabbar a span { font-size: 9.5px !important; }
+    .tabbar a .tab-ico { width: 19px; height: 19px; }
+}
