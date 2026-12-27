@@ -57,6 +57,10 @@ p.body { margin: 0 0 12px; font-size: 15px; line-height: 1.8; color: var(--ds-in
 p.caption { margin: 8px 0 0; font-size: 12.5px; line-height: 1.7; color: var(--ds-ink-2); }
 
 .city-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 0 0 14px; }
+.city-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; margin: -6px 0 14px; font-size: 12.5px; line-height: 1.7; color: var(--ds-ink-2); }
+.city-chip { padding: 3px 10px; border-radius: 999px; border: 1px solid var(--ds-hairline); background: var(--surface); color: var(--ds-ink); font-size: 13px; font-weight: 600; }
+.city-method { color: var(--ds-ink); font-weight: 600; }
+.city-coords { font-size: 12px; font-variant-numeric: tabular-nums; }
 .city-row select { flex: 1; min-height: 46px; padding: 0 12px; border: 1px solid var(--ds-hairline); border-radius: 14px; background: var(--surface); color: var(--ds-ink); font-family: inherit; font-size: 16px; }
 .pray-hero {
     display: flex;

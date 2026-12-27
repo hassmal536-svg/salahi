@@ -1,6 +1,6 @@
 import { PRAYERS, WEEKDAYS, WEEKDAYS_SHORT, MONTHS, dayKey, shiftDays, logged, streakOf, ADHKAR, fullProgress } from './lib/content.js';
 import { DUAS, DUAS_CREDIT } from './lib/duas.js';
-import { PRAYER_KEYS, PRAYER_LABELS, clockIn, nextPrayer, timesFor } from './lib/prayer-times.js';
+import { PRAYER_KEYS, PRAYER_LABELS, METHOD, clockIn, nextPrayer, timesFor } from './lib/prayer-times.js';
 import { renderQuran, stopAudio } from './player.js';
 
 const CITIES = [
@@ -40,6 +40,9 @@ const root = () => document.getElementById('view');
 let ticker = null;
 
 const city = () => CITIES.find((entry) => entry.id === store.get('city', 'cairo')) ?? CITIES[0];
+const arNum = (value, digits = 0) => new Intl.NumberFormat('ar-EG', { minimumFractionDigits: digits, maximumFractionDigits: digits }).format(value);
+const degText = (value, suffix) => `${arNum(Math.abs(value), 2)} ${suffix}`;
+const cityMetaLine = (place) => `إحداثيات ${place.name}: ${degText(place.lat, 'شمال')} · ${degText(place.lng, 'شرق')}`;
 
 function setView(html) {
     root().innerHTML = html;
@@ -66,6 +69,10 @@ function renderTimes() {
             <label for="city">المدينة</label>
             <select id="city">${options}</select>
         </div>
+        <div class="city-meta">
+            <span class="city-method">طريقة الحساب: ${METHOD.name}</span>
+            <span class="city-coords" id="city-coords">${cityMetaLine(current)}</span>
+        </div>
         <div class="next-card">
             <div class="next-card-top">
                 <span class="next-eyebrow">الصلاة الجاية</span>
@@ -87,7 +94,7 @@ function renderTimes() {
         </div>
         <h2 class="group">مواقيت النهاردة</h2>
         <div class="pray-times" id="times-list"></div>
-        <p class="caption">المواقيت محسوبة على طريقة الهيئة المصرية العامة للمساحة، بتوقيت القاهرة.</p>
+        <p class="caption" id="times-caption">المواقيت محسوبة على طريقة ${METHOD.name}: الفجر عند ${arNum(METHOD.fajrAngle, 1)} درجة، العشاء عند ${arNum(METHOD.ishaAngle, 1)} درجة، والعصر على مذهب ${METHOD.asr}، لإحداثيات ${current.name}، وبتوقيت القاهرة.</p>
         <h2 class="group">أقسام التطبيق</h2>
         <div class="section-grid">
             <a class="section-card" href="#/adhkar"><span class="sc-ico">۞</span><span class="sc-name">الأذكار</span><span class="sc-sub">أذكار الصباح والمساء</span></a>
