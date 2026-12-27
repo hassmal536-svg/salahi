@@ -19,7 +19,19 @@ const CITIES = [
 ];
 
 // shown at the bottom of the settings card so people can tell which build they are on
-const APP_VERSION = '1.9.7';
+const APP_VERSION = '1.9.8';
+
+/* ---------- عدّاد رمضان ---------- */
+// تواريخ تقديرية بتقويم أم القرى (رمضان ١٤٤٨). الحساب فلكي، والبداية الفعلية بتتأكد برؤية الهلال
+// فبتفرق يوم قبل أو بعد. مفيش أي طلب نت هنا: العدّاد كله بيتحسب من ساعة الجهاز.
+// حدّث التواريخ دي مع كل سنة جديدة.
+const RAMADAN = {
+    label: 'رمضان ١٤٤٨ هـ',
+    startText: 'الاثنين ٨ فبراير ٢٠٢٧',
+    eidText: 'الثلاثاء ٩ مارس ٢٠٢٧',
+    start: new Date('2027-02-08T00:00:00+02:00'),
+    eid: new Date('2027-03-09T00:00:00+02:00'),
+};
 
 // inside the Android wrapper (SalahiApp) the app is already installed, so install prompts are noise
 const WRAPPED_APP = /SalahiApp/i.test(navigator.userAgent);
@@ -102,6 +114,30 @@ function renderTimes() {
             </div>
             <div class="hero-prayers" id="hero-prayers"></div>
         </div>
+        <section class="ramadan-card" id="ramadan-card" aria-label="عدّاد رمضان">
+            <div class="rm-head">
+                <span class="rm-moon" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" fill="none">
+                        <path d="M15.6 2.9a9.1 9.1 0 1 0 5.4 13.2A10.4 10.4 0 0 1 15.6 2.9z" fill="currentColor"/>
+                        <path d="M19.9 3.1l.55 1.35 1.35.55-1.35.55-.55 1.35-.55-1.35-1.35-.55 1.35-.55z" fill="currentColor"/>
+                    </svg>
+                </span>
+                <div class="rm-titles">
+                    <span class="rm-title" id="rm-title">باقي على رمضان</span>
+                    <span class="rm-sub" id="rm-sub">${RAMADAN.label}</span>
+                </div>
+            </div>
+            <div class="rm-count">
+                <div class="rm-unit"><span class="rm-num" id="rm-days">--</span><span class="rm-lbl">يوم</span></div>
+                <div class="rm-unit"><span class="rm-num" id="rm-hours">--</span><span class="rm-lbl">ساعة</span></div>
+                <div class="rm-unit"><span class="rm-num" id="rm-mins">--</span><span class="rm-lbl">دقيقة</span></div>
+            </div>
+            <div class="rm-foot">
+                <span class="rm-line" id="rm-line">يبدأ ${RAMADAN.startText}</span>
+                <span class="rm-line rm-line-2" id="rm-line2">والعيد ${RAMADAN.eidText}</span>
+                <span class="rm-src">التواريخ تقديرية (تقويم أم القرى) وبتتأكد برؤية الهلال</span>
+            </div>
+        </section>
         <h2 class="group">مواقيت النهاردة</h2>
         <div class="pray-times" id="times-list"></div>
         <p class="caption" id="times-caption">المواقيت محسوبة على طريقة ${METHOD.name}: الفجر عند ${arNum(METHOD.fajrAngle, 1)} درجة، العشاء عند ${arNum(METHOD.ishaAngle, 1)} درجة، والعصر على مذهب ${METHOD.asr}، لإحداثيات ${current.name}، وبتوقيت القاهرة.</p>
@@ -174,6 +210,37 @@ function onTimesClick(event) {
     }
 }
 
+function paintRamadan() {
+    const card = document.getElementById('ramadan-card');
+    if (!card) return;
+    const now = new Date();
+    if (now >= RAMADAN.eid) { card.hidden = true; return; }
+    const during = now >= RAMADAN.start;
+    const target = during ? RAMADAN.eid : RAMADAN.start;
+    const left = Math.max(0, target.getTime() - now.getTime());
+    const setText = (id, value) => {
+        const el = document.getElementById(id);
+        if (el && el.textContent !== value) el.textContent = value;
+    };
+    card.hidden = false;
+    setText('rm-days', arNum(Math.floor(left / 86400000)));
+    setText('rm-hours', ar2(Math.floor((left % 86400000) / 3600000)));
+    setText('rm-mins', ar2(Math.floor((left % 3600000) / 60000)));
+    const line2 = document.getElementById('rm-line2');
+    if (during) {
+        const day = Math.floor((now.getTime() - RAMADAN.start.getTime()) / 86400000) + 1;
+        setText('rm-title', 'باقي على عيد الفطر');
+        setText('rm-sub', `اليوم ${arNum(day)} من رمضان`);
+        setText('rm-line', `العيد ${RAMADAN.eidText}`);
+        if (line2) line2.hidden = true;
+    } else {
+        setText('rm-title', 'باقي على رمضان');
+        setText('rm-sub', RAMADAN.label);
+        setText('rm-line', `يبدأ ${RAMADAN.startText}`);
+        if (line2) line2.hidden = false;
+    }
+}
+
 function paintTimes() {
     const current = city();
     const now = new Date();
@@ -186,6 +253,7 @@ function paintTimes() {
 
     const label = document.getElementById('next-label');
     if (!label) return;
+    paintRamadan();
     label.textContent = next.tomorrow ? 'باقي على فجر بكرة' : `باقي على ${PRAYER_LABELS[next.key]}`;
     document.getElementById('countdown').textContent = `${ar2(hours)}:${ar2(minutes)}:${ar2(seconds)}`;
     document.getElementById('next-at').textContent = `${PRAYER_LABELS[next.key]} ${clockIn(next.at)} · ${current.name}`;
