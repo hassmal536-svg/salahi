@@ -19,7 +19,7 @@ const CITIES = [
 ];
 
 // shown at the bottom of the settings card so people can tell which build they are on
-const APP_VERSION = '1.9.5';
+const APP_VERSION = '1.9.6';
 
 // inside the Android wrapper (SalahiApp) the app is already installed, so install prompts are noise
 const WRAPPED_APP = /SalahiApp/i.test(navigator.userAgent);
