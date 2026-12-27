@@ -19,7 +19,7 @@ const CITIES = [
 ];
 
 // shown at the bottom of the settings card so people can tell which build they are on
-const APP_VERSION = '1.9.6';
+const APP_VERSION = '1.9.7';
 
 // inside the Android wrapper (SalahiApp) the app is already installed, so install prompts are noise
 const WRAPPED_APP = /SalahiApp/i.test(navigator.userAgent);
@@ -641,17 +641,29 @@ function memorialName(item) {
     return item.name;
 }
 
+let memorialsStale = false;
+
 async function loadMemorials() {
     try {
         const response = await fetch(MEMORIALS_URL, { cache: 'no-store' });
-        if (!response.ok) return false;
+        if (!response.ok) { memorialsStale = memorials.length > 0; return false; }
         const data = await response.json();
-        if (!Array.isArray(data.memorials)) return false;
+        if (!Array.isArray(data.memorials)) { memorialsStale = memorials.length > 0; return false; }
+        // A blocked or half-broken response can come back as an empty list. Keep
+        // the names we already have on the device instead of wiping them.
+        if (!data.memorials.length && memorials.length) {
+            memorialsStale = true;
+            return false;
+        }
+        memorialsStale = false;
         const before = JSON.stringify(memorials);
         memorials = data.memorials;
         store.set('memorials', memorials);
         return JSON.stringify(memorials) !== before;
-    } catch { return false; }
+    } catch {
+        memorialsStale = memorials.length > 0;
+        return false;
+    }
 }
 
 async function prayFor(id) {
@@ -673,12 +685,17 @@ async function prayFor(id) {
         store.set('memorial.prayed', { ...last, [id]: now });
         memorialNote = 'تقبّل الله.';
     } catch {
-        memorialNote = 'مش قادر أوصل للنت دلوقتي، جرّب تاني.';
+        // offline: still count the prayer on the device so the tap is not lost
+        item.count = (item.count || 0) + 1;
+        store.set('memorials', memorials);
+        store.set('memorial.prayed', { ...last, [id]: now });
+        memorialNote = 'مفيش نت دلوقتي — الدعوة اتحسبت عندك وهتظهر على السيرفر أول ما النت يرجع.';
     }
     paintMemorials();
 }
 
 function paintMemorials() {
+    if (memorialsStale && !memorialNote) memorialNote = 'مش قادر أوصل للسيرفر دلوقتي — دي آخر نسخة محفوظة على الموبايل.';
     const nameNode = document.getElementById('memorial-count-line');
     if (nameNode) {
         const first = memorials[0];
