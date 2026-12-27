@@ -126,10 +126,10 @@ function renderTimes() {
                 </div>
             </div>
             <div class="adhan-row">
-                <span class="adhan-title">تذكير كل ساعة</span>
+                <span class="adhan-title">تذكير كل نص ساعة</span>
                 <button type="button" class="chip${salawatOn() ? ' is-on' : ''}" id="salawat-toggle">${salawatOn() ? 'مفعّل' : 'مقفول'}</button>
             </div>
-            <p class="caption salawat-caption">بيقولهالك بصوت مسجّل: «${SALAWAT.text}» مرة كل ساعة، والتطبيق مفتوح.</p>
+            <p class="caption salawat-caption">بيقولهالك بصوت مسجّل: «${SALAWAT.text}» مرة كل نص ساعة، والتطبيق مفتوح.</p>
             <div class="pray-actions"><button type="button" class="btn ghost" id="adhan-test">جرّب الأذان</button></div>
             <p class="caption" id="adhan-note">${adhanNote()}</p>
         </div>
@@ -406,16 +406,17 @@ function playSalawat() {
     showAdhanNotification('صلّ على النبي ﷺ', SALAWAT.text);
 }
 
-// a spoken salawat once an hour, on the hour, while the app is open
+// a spoken salawat every half hour, on the hour and on the half hour, while the app is open
 function scheduleSalawat() {
     if (salawatTimer) { clearTimeout(salawatTimer); salawatTimer = null; }
     if (!salawatOn()) return;
     const now = Date.now();
-    const nextHour = Math.ceil((now + 60000) / 3600000) * 3600000;
+    const HALF_HOUR = 30 * 60 * 1000;
+    const nextSlot = Math.ceil((now + 60000) / HALF_HOUR) * HALF_HOUR;
     salawatTimer = setTimeout(() => {
         playSalawat();
         scheduleSalawat();
-    }, nextHour - now);
+    }, nextSlot - now);
 }
 
 async function dropPushSubscription() {
