@@ -19,7 +19,7 @@ const CITIES = [
 ];
 
 // shown at the bottom of the settings card so people can tell which build they are on
-const APP_VERSION = '1.9.9';
+const APP_VERSION = '1.9.10';
 
 /* ---------- عدّاد رمضان ---------- */
 // تواريخ تقديرية بتقويم أم القرى (رمضان ١٤٤٨). الحساب فلكي، والبداية الفعلية بتتأكد برؤية الهلال
@@ -255,7 +255,8 @@ function paintTimes() {
     if (!label) return;
     paintRamadan();
     label.textContent = next.tomorrow ? 'باقي على فجر بكرة' : `باقي على ${PRAYER_LABELS[next.key]}`;
-    document.getElementById('countdown').textContent = `${ar2(hours)}:${ar2(minutes)}:${ar2(seconds)}`;
+    // العدّاد كمان بأرقام لاتينية عشان مايتقريش ٠٠:٠٠ بالغلط
+    document.getElementById('countdown').textContent = `${pad2(hours)}:${pad2(minutes)}:${pad2(seconds)}`;
     document.getElementById('next-at').textContent = `${PRAYER_LABELS[next.key]} ${clockIn(next.at)} · ${current.name}`;
 
     const ring = document.getElementById('ring-fill');

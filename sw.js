@@ -1,5 +1,5 @@
 // Service worker for صلاتي. Bump VERSION on every deploy.
-const VERSION = 'v48';
+const VERSION = 'v49';
 const CACHE = 'salahi-' + VERSION;
 
 // Only what the first screen needs: the shell, the styles and the code.
