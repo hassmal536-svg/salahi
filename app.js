@@ -116,8 +116,9 @@ function renderTimes() {
             <div class="salawat-text">
                 <span class="salawat-title">صلّ على النبي ﷺ</span>
                 <span class="salawat-sub">عدّادك اليوم</span>
+                <span class="salawat-saved" id="salawat-saved" aria-live="polite"></span>
             </div>
-            <button type="button" class="salawat-btn" id="salawat-count"><span id="salawat-num">0</span></button>
+            <button type="button" class="salawat-btn" id="salawat-count" aria-label="عدّد الصلاة على النبي"><span id="salawat-num">0</span></button>
         </div>
         <h2 class="group">تنبيه الأذان</h2>
         <div class="adhan-card">
@@ -350,6 +351,31 @@ const ALERT_KEYS = ['fajr', 'dhuhr', 'asr', 'maghrib', 'isha'];
 const adhanAudio = new Audio();
 adhanAudio.preload = 'none';
 
+// Phones (and the Android wrapper) block audio that a timer starts unless the
+// page has played something after a real touch. The first touch primes both
+// elements with a silent clip, so the adhan and the salawat can sound later.
+const SILENT_WAV = 'data:audio/wav;base64,UklGRigAAABXQVZFZm10IBAAAAABAAEAQB8AAIA+AAACABAAZGF0YQQAAAAAAAAA';
+let audioPrimed = false;
+function primeAudio() {
+    if (audioPrimed) return;
+    audioPrimed = true;
+    for (const element of [adhanAudio, salawatAudio]) {
+        try {
+            element.src = SILENT_WAV;
+            const started = element.play();
+            if (started) {
+                started.then(() => { element.pause(); element.removeAttribute('src'); })
+                    .catch(() => { element.removeAttribute('src'); });
+            } else {
+                element.removeAttribute('src');
+            }
+        } catch { /* nothing else to do */ }
+    }
+}
+['pointerdown', 'touchstart', 'click'].forEach((event) => {
+    document.addEventListener(event, primeAudio, { capture: true, passive: true });
+});
+
 const PUSH_URL = 'https://salahi-push.hassmal536.workers.dev';
 const VAPID_PUBLIC = 'BOeU_1Vn4OOc8ykivUIsabXJWtsQnMl2Is-Wl9xQ6QNHntXePDkJ0U91r1wUC2rNuyxWu8zvB0UJWqxum4CBckA';
 
@@ -401,14 +427,22 @@ let salawatTimer = null;
 const salawatOn = () => store.get('salawat', true) !== false;
 
 function playSalawat() {
+    store.set('salawat.last', Date.now());
     salawatAudio.src = SALAWAT.src;
-    const started = salawatAudio.play();
-    if (started) started.catch(() => undefined);
     const bar = document.getElementById('adhan-bar');
     if (bar) {
         bar.querySelector('[data-adhan-label]').textContent = 'صلّ على النبي ﷺ';
         bar.hidden = false;
         delete bar.dataset.needsTap;
+    }
+    const started = salawatAudio.play();
+    if (started) {
+        started.catch(() => {
+            if (!bar) return;
+            bar.dataset.needsTap = '1';
+            bar.dataset.needsTapSound = 'salawat';
+            bar.querySelector('[data-adhan-label]').textContent = 'دوس عشان تسمع الصلاة على النبي';
+        });
     }
     showAdhanNotification('صلّ على النبي ﷺ', SALAWAT.text);
 }
@@ -461,7 +495,7 @@ function adhanNote() {
         return 'التنبيه شغال حتى لو التطبيق مقفول: هيوصلك إشعار وقت كل صلاة. دوس على الإشعار يفتح التطبيق ويشغّل الأذان بصوته.';
     }
     if (state.on) {
-        return 'التنبيه شغال والتطبيق مفتوح: هيوصلك صوت الأذان ورسالة وقت كل صلاة. (الإرسال والتطبيق مقفول مش متفعّل على الجهاز ده.)';
+        return 'التنبيه شغال والتطبيق مفتوح: هيوصلك صوت الأذان ورسالة وقت كل صلاة. الصوت مش بيشتغل والتطبيق مقفول — لو عايز إشعار والتطبيق مقفول لازم تسمح بالإشعارات من المتصفح.';
     }
     return 'شغّل التنبيه عشان يوصلك الأذان وقت كل صلاة والتطبيق مفتوح. دوس «جرّب الأذان» مرة كمان عشان ملف الصوت يتحفظ ويشتغل من غير نت.';
 }
@@ -498,6 +532,7 @@ function playAdhan(label) {
         started.catch(() => {
             if (!bar) return;
             bar.dataset.needsTap = '1';
+            bar.dataset.needsTapSound = 'adhan';
             bar.querySelector('[data-adhan-label]').textContent = 'دوس عشان تسمع الأذان';
         });
     }
@@ -529,15 +564,13 @@ async function toggleAdhan() {
         await dropPushSubscription();
         return;
     }
-    if (typeof Notification === 'undefined') {
-        saveAdhan({ on: false });
-        return;
-    }
-    let permission = Notification.permission;
-    if (permission === 'default') permission = await Notification.requestPermission().catch(() => 'denied');
-    if (permission !== 'granted') {
-        saveAdhan({ on: false, push: false });
-        return;
+    // The Android wrapper (and some browsers) has no Notification API at all.
+    // The in-app adhan still works there, so only ask for permission when the
+    // API exists; never refuse to turn the alert on because of it.
+    if (typeof Notification !== 'undefined') {
+        let permission = Notification.permission;
+        if (permission === 'default') permission = await Notification.requestPermission().catch(() => 'denied');
+        if (permission !== 'granted') saveAdhan({ push: false });
     }
     saveAdhan({ on: true });
     const result = await syncPushSubscription();
@@ -588,7 +621,13 @@ setInterval(checkPrayerAlarm, 15000);
 // phones pause timers in the background: check the moment the app comes back
 // so a prayer that came in while the screen was off is not missed.
 document.addEventListener('visibilitychange', () => {
-    if (!document.hidden) checkPrayerAlarm();
+    if (document.hidden) return;
+    checkPrayerAlarm();
+    // phones freeze timers in the background: if a half-hour slot went by while
+    // the screen was off, say the salawat once as soon as we are back.
+    const last = Number(store.get('salawat.last', 0)) || 0;
+    if (salawatOn() && last && Date.now() - last >= 30 * 60 * 1000) playSalawat();
+    scheduleSalawat();
 });
 
 /* ---------- أحباب رحلوا ---------- */
@@ -1122,9 +1161,12 @@ document.getElementById('adhan-bar')?.addEventListener('click', (event) => {
     const bar = event.currentTarget;
     if (event.target.closest('#adhan-stop')) return;
     if (bar.dataset.needsTap !== '1') return;
+    const which = bar.dataset.needsTapSound || 'adhan';
     delete bar.dataset.needsTap;
-    adhanAudio.play().catch(() => undefined);
-    bar.querySelector('[data-adhan-label]').textContent = 'الأذان شغال';
+    delete bar.dataset.needsTapSound;
+    const player = which === 'salawat' ? salawatAudio : adhanAudio;
+    player.play().catch(() => undefined);
+    bar.querySelector('[data-adhan-label]').textContent = which === 'salawat' ? 'صلّ على النبي ﷺ' : 'الأذان شغال';
 });
 
 if ('serviceWorker' in navigator) {
@@ -1323,16 +1365,26 @@ function salawatToday() {
 
 function bindExtras() {
     const button = document.getElementById('salawat-count');
+    const card = document.querySelector('.salawat-card');
     const num = document.getElementById('salawat-num');
     if (!button || !num) return;
     num.textContent = String(salawatToday());
-    button.addEventListener('click', () => {
+    const add = () => {
         const today = dayKey(new Date());
         const next = salawatToday() + 1;
         store.set('salawat_count', { day: today, n: next });
         num.textContent = String(next);
         button.classList.add('is-pop');
+        const hint = document.getElementById('salawat-saved');
+        if (hint) hint.textContent = 'اتحسبت ✓';
         setTimeout(() => button.classList.remove('is-pop'), 220);
+    };
+    button.addEventListener('click', add);
+    // tapping anywhere on the card counts too, so a miss on the small circle
+    // does not look like the counter is broken
+    card?.addEventListener('click', (event) => {
+        if (event.target.closest('#salawat-count')) return;
+        add();
     });
 }
 

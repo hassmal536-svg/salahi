@@ -952,3 +952,5 @@ html[data-theme="modern"] .btn { box-shadow: 0 8px 18px rgba(226,103,63,0.28); }
 }
 .net-strip[hidden] { display: none; }
 .backup-actions { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 4px; }
+
+.salawat-saved { display: block; min-height: 12px; margin-top: 2px; font-size: 11px; color: var(--gold-soft, #e8c766); }
