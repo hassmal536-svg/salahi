@@ -18,6 +18,9 @@ const CITIES = [
     { id: 'asyut', name: 'أسيوط', lat: 27.1809, lng: 31.1837 },
 ];
 
+// inside the Android wrapper (SalahiApp) the app is already installed, so install prompts are noise
+const WRAPPED_APP = /SalahiApp/i.test(navigator.userAgent);
+
 const store = {
     get(key, fallback) {
         try {
@@ -61,7 +64,7 @@ function headerLine() {
 
 function renderTimes() {
     const current = city();
-    const hint = store.get('hint', 'show');
+    const hint = WRAPPED_APP ? 'hidden' : store.get('hint', 'show');
     const adhan = adhanState();
     const options = CITIES.map((entry) => `<option value="${entry.id}"${entry.id === current.id ? ' selected' : ''}>${entry.name}</option>`).join('');
     setView(`
@@ -1097,6 +1100,7 @@ const installBar = document.getElementById('install-bar');
 window.addEventListener('beforeinstallprompt', (event) => {
     event.preventDefault();
     installEvent = event;
+    if (WRAPPED_APP) return;
     installBar.hidden = false;
 });
 
