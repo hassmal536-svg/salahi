@@ -18,6 +18,9 @@ const CITIES = [
     { id: 'asyut', name: 'أسيوط', lat: 27.1809, lng: 31.1837 },
 ];
 
+// shown at the bottom of the settings card so people can tell which build they are on
+const APP_VERSION = '1.9.5';
+
 // inside the Android wrapper (SalahiApp) the app is already installed, so install prompts are noise
 const WRAPPED_APP = /SalahiApp/i.test(navigator.userAgent);
 
@@ -146,6 +149,7 @@ function renderTimes() {
             </div>
             <p class="caption" id="backup-note" hidden></p>
         </div>
+        <p class="caption app-version" id="app-version">الإصدار ${APP_VERSION}</p>
     `);
     bindAdhan();
     bindExtras();
