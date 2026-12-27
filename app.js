@@ -133,6 +133,16 @@ function renderTimes() {
             <div class="pray-actions"><button type="button" class="btn ghost" id="adhan-test">جرّب الأذان</button></div>
             <p class="caption" id="adhan-note">${adhanNote()}</p>
         </div>
+        <h2 class="group">نسخة احتياطية</h2>
+        <div class="adhan-card">
+            <p class="caption">إعداداتك وأسماء أحبابك محفوظة على الموبايل نفسه. لو غيّرت اللينك أو المتصفح أو مسحت بيانات الموقع، صدّر نسخة هنا واحتفظ بالملف، وبعدها استوردها في التطبيق الجديد.</p>
+            <div class="backup-actions">
+                <button type="button" class="btn" id="backup-export">تصدير نسخة</button>
+                <button type="button" class="btn ghost" id="backup-import">استيراد نسخة</button>
+                <input type="file" id="backup-file" accept="application/json,.json" hidden>
+            </div>
+            <p class="caption" id="backup-note" hidden></p>
+        </div>
     `);
     bindAdhan();
     bindExtras();
@@ -144,7 +154,7 @@ function renderTimes() {
         renderTimes();
         if (adhanState().push) await syncPushSubscription();
     });
-    document.addEventListener('click', onTimesClick);
+    bindBackup();
     paintTimes();
 }
 
@@ -550,7 +560,7 @@ function bindAdhan() {
 }
 
 // while the app is open, catch the moment a prayer enters
-setInterval(() => {
+function checkPrayerAlarm() {
     const state = adhanState();
     if (!state.on) return;
     const now = new Date();
@@ -564,7 +574,14 @@ setInterval(() => {
             break;
         }
     }
-}, 15000);
+}
+
+setInterval(checkPrayerAlarm, 15000);
+// phones pause timers in the background: check the moment the app comes back
+// so a prayer that came in while the screen was off is not missed.
+document.addEventListener('visibilitychange', () => {
+    if (!document.hidden) checkPrayerAlarm();
+});
 
 /* ---------- أحباب رحلوا ---------- */
 
@@ -1058,6 +1075,18 @@ function route() {
 headerLine();
 route();
 window.addEventListener('hashchange', route);
+document.addEventListener('click', onTimesClick);
+
+/* ---------- offline notice ---------- */
+
+const netStrip = document.getElementById('net-strip');
+function paintNetwork() {
+    if (!netStrip) return;
+    netStrip.hidden = navigator.onLine !== false;
+}
+window.addEventListener('online', paintNetwork);
+window.addEventListener('offline', paintNetwork);
+paintNetwork();
 
 /* ---------- install + updates ---------- */
 
@@ -1295,5 +1324,91 @@ function bindExtras() {
         num.textContent = String(next);
         button.classList.add('is-pop');
         setTimeout(() => button.classList.remove('is-pop'), 220);
+    });
+}
+
+/* ---------- backup: export / import the saved settings and names ---------- */
+
+const BACKUP_PREFIX = 'salahi.';
+
+function backupNote(text) {
+    const note = document.getElementById('backup-note');
+    if (!note) return;
+    note.textContent = text;
+    note.hidden = !text;
+}
+
+function collectBackup() {
+    const keys = {};
+    try {
+        for (let index = 0; index < localStorage.length; index += 1) {
+            const key = localStorage.key(index);
+            if (!key || !key.startsWith(BACKUP_PREFIX)) continue;
+            const value = localStorage.getItem(key);
+            if (typeof value === 'string') keys[key] = value;
+        }
+    } catch { /* private mode */ }
+    return { app: 'salahi', version: 1, exportedAt: new Date().toISOString(), keys };
+}
+
+function exportBackup() {
+    const data = collectBackup();
+    const count = Object.keys(data.keys).length;
+    if (!count) {
+        backupNote('مفيش إعدادات محفوظة تصدّرها لحد دلوقتي.');
+        return;
+    }
+    try {
+        const blob = new Blob([JSON.stringify(data)], { type: 'application/json' });
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement('a');
+        link.href = url;
+        link.download = `salahi-backup-${dayKey(new Date())}.json`;
+        document.body.appendChild(link);
+        link.click();
+        link.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 5000);
+        backupNote(`نزّلنا ملف فيه ${arNum(count)} إعداد. احتفظ بيه في مكان آمن، وبعدها استورده في أي متصفح.`);
+    } catch {
+        backupNote('المتصفح مش راضي ينزّل الملف. جرّب من متصفح تاني.');
+    }
+}
+
+async function importBackup(file) {
+    if (!file) return;
+    try {
+        const text = await file.text();
+        const data = JSON.parse(text);
+        const keys = data && data.keys;
+        if (!keys || typeof keys !== 'object') throw new Error('bad shape');
+        let restored = 0;
+        Object.keys(keys).forEach((key) => {
+            if (!key.startsWith(BACKUP_PREFIX)) return;
+            const value = keys[key];
+            if (typeof value !== 'string') return;
+            try {
+                localStorage.setItem(key, value);
+                restored += 1;
+            } catch { /* skip what does not fit */ }
+        });
+        if (!restored) throw new Error('empty');
+        backupNote(`رجّعنا ${arNum(restored)} إعداد. بنعيد تشغيل التطبيق عشان يظهر كل حاجة.`);
+        setTimeout(() => location.reload(), 900);
+    } catch {
+        backupNote('الملف ده مش نسخة صالحة من التطبيق.');
+    }
+}
+
+function bindBackup() {
+    const exportButton = document.getElementById('backup-export');
+    const importButton = document.getElementById('backup-import');
+    const fileInput = document.getElementById('backup-file');
+    if (!exportButton || !importButton || !fileInput) return;
+    exportButton.addEventListener('click', exportBackup);
+    importButton.addEventListener('click', () => fileInput.click());
+    fileInput.addEventListener('change', () => {
+        const file = fileInput.files && fileInput.files[0];
+        fileInput.value = '';
+        void importBackup(file);
     });
 }

@@ -29,5 +29,15 @@
             "type": "image/png",
             "purpose": "maskable"
         }
-    ]
+    ],
+    "id": "./",
+    "display_override": [
+        "standalone",
+        "minimal-ui"
+    ],
+    "categories": [
+        "lifestyle",
+        "education"
+    ],
+    "prefer_related_applications": false
 }

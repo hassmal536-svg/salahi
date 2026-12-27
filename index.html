@@ -14,6 +14,18 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <link rel="stylesheet" href="styles.css">
 <link rel="stylesheet" href="gold.css">
+<link rel="modulepreload" href="lib/content.js">
+<link rel="modulepreload" href="lib/prayer-times.js">
+<link rel="modulepreload" href="lib/surahs.js">
+<link rel="modulepreload" href="lib/quran.js">
+<link rel="modulepreload" href="lib/duas.js">
+<link rel="modulepreload" href="player.js">
+<link rel="preconnect" href="https://cdn.mp3quran.net" crossorigin>
+<link rel="dns-prefetch" href="https://everyayah.com">
+<link rel="apple-touch-startup-image" href="icons/splash-1170x2532.png" media="(device-width: 390px) and (device-height: 844px) and (-webkit-device-pixel-ratio: 3)">
+<link rel="apple-touch-startup-image" href="icons/splash-1284x2778.png" media="(device-width: 428px) and (device-height: 926px) and (-webkit-device-pixel-ratio: 3)">
+<link rel="apple-touch-startup-image" href="icons/splash-1242x2688.png" media="(device-width: 414px) and (device-height: 896px) and (-webkit-device-pixel-ratio: 3)">
+<link rel="apple-touch-startup-image" href="icons/splash-750x1334.png" media="(device-width: 375px) and (device-height: 667px) and (-webkit-device-pixel-ratio: 2)">
 <script>
     try {
         var forced = new URLSearchParams(location.search).get('theme');
@@ -49,6 +61,7 @@
         <a href="#/qibla"><svg class="tab-ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.6"/><path d="M15.4 8.6l-2.1 4.7-4.7 2.1 2.1-4.7z"/></svg><span>القبلة</span></a>
         <a href="#/mosques"><svg class="tab-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 20V12a6 6 0 0 1 12 0v8"/><path d="M4 20.4h16"/><path d="M12 4.2v2.4"/></svg><span>مساجد</span></a>
     </nav>
+    <p id="net-strip" class="net-strip" hidden>مفيش نت دلوقتي. المواقيت والأذكار شغالة من غير نت، والقرآن والأدعية الصوتية محتاجة شبكة.</p>
     <main id="view" class="card"></main>
 </div>
 

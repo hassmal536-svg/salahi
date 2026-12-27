@@ -937,3 +937,18 @@ html[data-theme="modern"] .btn { box-shadow: 0 8px 18px rgba(226,103,63,0.28); }
     .app-title h1 { font-size: 30px; }
     .tabs a { font-size: 12.5px; }
 }
+
+/* ---------- offline strip + backup ---------- */
+
+.net-strip {
+    margin: 0 0 10px;
+    padding: 9px 12px;
+    border: 1px solid var(--ds-hairline);
+    border-radius: 14px;
+    background: var(--surface);
+    font-size: 13px;
+    line-height: 1.6;
+    color: var(--ds-ink-3);
+}
+.net-strip[hidden] { display: none; }
+.backup-actions { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 4px; }

@@ -1,14 +1,15 @@
 // Service worker for صلاتي. Bump VERSION on every deploy.
-const VERSION = 'v41';
+const VERSION = 'v42';
 const CACHE = 'salahi-' + VERSION;
+
+// Only what the first screen needs: the shell, the styles and the code.
+// Audio is cached the first time it is played instead of on install, so the
+// app opens fast on a weak connection.
 const PRECACHE = [
-    "./gold.css",
-    "./salahi-stories.js",
-    "./audio/adhan.mp3",
-    "./audio/salawat.mp3",
     "./",
     "./index.html",
     "./styles.css",
+    "./gold.css",
     "./app.js",
     "./player.js",
     "./manifest.webmanifest",
@@ -23,6 +24,11 @@ const PRECACHE = [
     "./icons/icon-maskable-512.png",
     "./icons/apple-touch-icon.png"
 ];
+
+const OFFLINE_HTML = `<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1"><title>صلاتي</title>
+<style>body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;background:#0d1524;color:#f5efe2;font-family:system-ui,-apple-system,"Segoe UI",sans-serif;text-align:center;padding:24px;line-height:1.8}strong{display:block;font-size:20px;margin-bottom:8px;color:#e8c766}</style>
+</head><body><div><strong>مفيش نت ومفيش نسخة محفوظة</strong>افتح التطبيق مرة والنت شغال، وبعدها هيشتغل من غير نت.</div></body></html>`;
 
 self.addEventListener('install', (event) => {
     event.waitUntil((async () => {
@@ -73,7 +79,19 @@ self.addEventListener('notificationclick', (event) => {
     })());
 });
 
-const offlinePage = () => caches.match('./index.html');
+// Keep a copy of the page in the background without making the user wait for it.
+const refreshShell = (request) => (async () => {
+    try {
+        const fresh = await fetch(request);
+        if (fresh && fresh.ok) {
+            const cache = await caches.open(CACHE);
+            await cache.put('./index.html', fresh.clone());
+        }
+        return fresh;
+    } catch {
+        return null;
+    }
+})();
 
 self.addEventListener('fetch', (event) => {
     const request = event.request;
@@ -97,18 +115,16 @@ self.addEventListener('fetch', (event) => {
     }
 
     if (request.mode === 'navigate') {
+        // Serve the saved copy immediately and refresh it in the background:
+        // the app opens in well under a second, even on a slow connection.
+        const network = refreshShell(request);
+        event.waitUntil(network.catch(() => undefined));
         event.respondWith((async () => {
-            try {
-                const fresh = await Promise.race([
-                    fetch(request),
-                    new Promise((_, reject) => setTimeout(() => reject(new Error('slow')), 3500)),
-                ]);
-                const cache = await caches.open(CACHE);
-                cache.put('./index.html', fresh.clone()).catch(() => undefined);
-                return fresh;
-            } catch {
-                return (await offlinePage()) ?? fetch(request);
-            }
+            const cached = await caches.match('./index.html');
+            if (cached) return cached;
+            const fresh = await network;
+            if (fresh) return fresh;
+            return new Response(OFFLINE_HTML, { status: 200, headers: { 'content-type': 'text/html; charset=utf-8' } });
         })());
         return;
     }
@@ -124,8 +140,7 @@ self.addEventListener('fetch', (event) => {
             }
             return fresh;
         } catch {
-            return cached ?? Response.error();
+            return new Response('', { status: 504, statusText: 'offline' });
         }
     })());
 });
-
