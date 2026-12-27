@@ -39,7 +39,11 @@ const mmss = (value) => {
 const root = () => document.getElementById('view');
 let ticker = null;
 
-const city = () => CITIES.find((entry) => entry.id === store.get('city', 'cairo')) ?? CITIES[0];
+// المدينة الافتراضية: الإسكندرية (فارس بيقيم هناك) — واختياره هو اللي بيفضل.
+const DEFAULT_CITY = 'alexandria';
+const city = () => CITIES.find((entry) => entry.id === store.get('city', DEFAULT_CITY))
+    ?? CITIES.find((entry) => entry.id === DEFAULT_CITY)
+    ?? CITIES[0];
 const arNum = (value, digits = 0) => new Intl.NumberFormat('ar-EG', { minimumFractionDigits: digits, maximumFractionDigits: digits }).format(value);
 const degText = (value, suffix) => `${arNum(Math.abs(value), 2)} ${suffix}`;
 const cityMetaLine = (place) => `إحداثيات ${place.name}: ${degText(place.lat, 'شمال')} · ${degText(place.lng, 'شرق')}`;
