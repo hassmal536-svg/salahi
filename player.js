@@ -28,6 +28,7 @@ const cache = new Map();
 let ctx, active, paused;
 let status = 'idle', note = '', source = '', verse = null;
 let elapsed = 0, duration = 0, listened = 0;
+let scrubbing = false;
 
 function choices() {
     const list = [];
@@ -59,7 +60,20 @@ function paint() {
     byId('source').textContent = 'المصدر: ' + (source || '—') +
         (listened ? ' · اتسمع ' + time(listened) : '');
     byId('time').textContent = time(elapsed) + ' / ' + (duration ? time(duration) : '—');
-    byId('bar').style.width = (duration ? Math.min(100, elapsed / duration * 100) : 0) + '%';
+    const bar = byId('bar');
+    if (bar) bar.style.width = (duration ? Math.min(100, elapsed / duration * 100) : 0) + '%';
+    const seek = byId('seek');
+    if (seek) {
+        const ratio = duration ? Math.min(1, elapsed / duration) : 0;
+        if (!scrubbing) seek.value = String(Math.round(ratio * 1000));
+        seek.style.setProperty('--p', (ratio * 100).toFixed(2) + '%');
+        const chain = verse !== null;
+        seek.disabled = !duration || chain;
+        for (const id of ['back10', 'fwd10']) {
+            const button = byId(id);
+            if (button) button.disabled = !duration || chain;
+        }
+    }
     byId('ayah').textContent = part;
     byId('play').textContent = active ? 'إيقاف' : 'تشغيل';
     byId('note').textContent = note;
@@ -278,6 +292,21 @@ async function fill(run) {
     } finally { run.busy = false; }
 }
 
+/** يقفز لنسبة من السورة — شغّال في وضع «السورة كاملة» بس. */
+function seekToRatio(ratio) {
+    if (!duration || verse !== null) return;
+    const target = Math.max(0, Math.min(duration - 0.25, ratio * duration));
+    try { audio.currentTime = target; } catch { /* بعض المصادر مش بتسمح */ }
+    elapsed = target;
+    paint();
+}
+
+/** ±ثواني — نفس مسار الشريط. */
+function skip(seconds) {
+    if (!duration || verse !== null) return;
+    seekToRatio(Math.max(0, Math.min(duration, elapsed + seconds)) / duration);
+}
+
 function toggle() {
     if (!available(reader, number)) return;
     if (active) {
@@ -336,7 +365,11 @@ export function renderQuran() {
                 </div>
                 <button type="button" class="btn" id="quran-play"${disabled(number)}>تشغيل</button>
             </div>
-            <div class="pray-bar"><span id="quran-bar" style="width:0%"></span></div>
+            <div class="pray-seek-row">
+                <button type="button" class="skip" id="quran-back10" aria-label="ارجع ١٠ ثواني" title="ارجع ١٠ ثواني">−10</button>
+                <input type="range" id="quran-seek" class="seek" min="0" max="1000" step="1" value="0" dir="rtl" aria-label="تقديم وتأخير السورة">
+                <button type="button" class="skip" id="quran-fwd10" aria-label="قدّم ١٠ ثواني" title="قدّم ١٠ ثواني">+10</button>
+            </div>
             <div class="pray-bar-meta">
                 <span id="quran-time" dir="ltr"></span>
                 <span id="quran-ayah"></span>
@@ -359,6 +392,23 @@ export function renderQuran() {
     `;
     byId('play').onclick = toggle;
     byId('retry').onclick = toggle;
+    const seek = byId('seek');
+    if (seek) {
+        seek.addEventListener('input', () => {
+            scrubbing = true;
+            seek.style.setProperty('--p', (Number(seek.value) / 10).toFixed(2) + '%');
+            if (duration) byId('time').textContent = time(Number(seek.value) / 1000 * duration) + ' / ' + time(duration);
+        });
+        const commit = () => {
+            scrubbing = false;
+            seekToRatio(Number(seek.value) / 1000);
+        };
+        seek.addEventListener('change', commit);
+        seek.addEventListener('pointerup', commit);
+        seek.addEventListener('touchend', commit);
+    }
+    if (byId('back10')) byId('back10').onclick = () => skip(-10);
+    if (byId('fwd10')) byId('fwd10').onclick = () => skip(10);
     for (const button of view.querySelectorAll('[data-reciter]')) {
         button.onclick = () => {
             stopAudio();

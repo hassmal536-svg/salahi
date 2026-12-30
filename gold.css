@@ -531,3 +531,27 @@ body {
     .rm-title { font-size: 14px; }
 }
 .rm-line-2 { color: #c3c9d7; }
+
+/* ---------- شريط التقديم وأزرار ±١٠ ثواني (1.9.12) ---------- */
+.pray-seek-row { display: flex; align-items: center; gap: 10px; margin: 0 0 8px; }
+.pray-seek-row .skip {
+    flex: 0 0 auto; min-width: 48px; height: 34px; padding: 0 8px; border-radius: 999px;
+    border: 1px solid rgba(232, 199, 102, 0.35); background: rgba(255, 255, 255, 0.04);
+    color: var(--gold); font-size: 13px; font-weight: 600; font-variant-numeric: tabular-nums;
+    display: grid; place-items: center; cursor: pointer;
+}
+.pray-seek-row .skip:disabled { opacity: 0.35; cursor: default; }
+.pray-seek-row .skip:active { background: rgba(232, 199, 102, 0.18); }
+.seek {
+    -webkit-appearance: none; appearance: none; flex: 1 1 auto; height: 6px; border-radius: 999px;
+    background: linear-gradient(to left, var(--gold) 0 var(--p, 0%), rgba(255, 255, 255, 0.16) var(--p, 0%) 100%);
+    outline: none; cursor: pointer; touch-action: none;
+}
+.seek::-webkit-slider-thumb {
+    -webkit-appearance: none; width: 16px; height: 16px; border-radius: 50%;
+    background: var(--gold); border: 2px solid #0d1524; box-shadow: 0 0 0 4px rgba(232, 199, 102, 0.18);
+}
+.seek::-moz-range-thumb {
+    width: 16px; height: 16px; border: 2px solid #0d1524; border-radius: 50%; background: var(--gold);
+}
+.seek:disabled { opacity: 0.4; cursor: default; }
