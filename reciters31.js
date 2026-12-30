@@ -4,6 +4,7 @@ export const RECITER_CATALOG = [
     { id: "muhammad-minshawi", name: "\u0645\u062d\u0645\u062f \u0635\u062f\u064a\u0642 \u0627\u0644\u0645\u0646\u0634\u0627\u0648\u064a", server: "https://cdn.mp3quran.net/audio/muhammad-minshawi/r4/" },
     { id: "maher-muaiqly", name: "\u0645\u0627\u0647\u0631 \u0627\u0644\u0645\u0639\u064a\u0642\u0644\u064a", server: "https://cdn.mp3quran.net/audio/maher-muaiqly/r3/" },
     { id: "ibrahim-dosari", name: "\u0625\u0628\u0631\u0627\u0647\u064a\u0645 \u0627\u0644\u062f\u0648\u0633\u0631\u064a", server: "https://cdn.mp3quran.net/audio/ibrahim-dosari/r2/" },
+    { id: "hassan-saleh", name: "حسن صالح", server: "https://cdn.mp3quran.net/audio/hassan-saleh/r1/" },
     { id: "abdulrahman-sudais", name: "\u0639\u0628\u062f\u0627\u0644\u0631\u062d\u0645\u0646 \u0627\u0644\u0633\u062f\u064a\u0633", server: "https://cdn.mp3quran.net/audio/abdulrahman-sudais/r1/" },
     { id: "ahmad-ajmi", name: "\u0623\u062d\u0645\u062f \u0628\u0646 \u0639\u0644\u064a \u0627\u0644\u0639\u062c\u0645\u064a", server: "https://cdn.mp3quran.net/audio/ahmad-ajmi/r1/" },
     { id: "mahmoud-husary", name: "\u0645\u062d\u0645\u0648\u062f \u062e\u0644\u064a\u0644 \u0627\u0644\u062d\u0635\u0631\u064a", server: "https://cdn.mp3quran.net/audio/mahmoud-husary/r6/" },
