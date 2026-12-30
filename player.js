@@ -227,7 +227,9 @@ function begin(list, index, message, resume = null, gesture = false) {
             audio.addEventListener(event, handler);
         }
         on('error', () => { if (audio.error) fail(run); });
-        on('stalled', () => fail(run, 'التحميل وقف.'));
+        // 'stalled' بيحصل كتير وقت القفز وإعادة التحميل، فمنقطعش عليه —
+        // مراقب الـ٦ ثواني هو اللي بيحكم لو الصوت وقف فعلاً.
+        on('stalled', () => { status = 'loading'; paint(); });
         on('waiting', () => { status = 'loading'; paint(); });
         on('ended', () => tick(run));
         on('loadedmetadata', () => tick(run));
@@ -298,6 +300,12 @@ function seekToRatio(ratio) {
     const target = Math.max(0, Math.min(duration - 0.25, ratio * duration));
     try { audio.currentTime = target; } catch { /* بعض المصادر مش بتسمح */ }
     elapsed = target;
+    // القفز مش تقدّم طبيعي: نظبط عدّاد الوقفة عشان مراقب الـ٦ ثواني ما يقطعش التشغيل،
+    // ومنحسبش الثواني المتخطّية ضمن وقت السماع.
+    if (active) {
+        active.position = target;
+        active.last = performance.now();
+    }
     paint();
 }
 

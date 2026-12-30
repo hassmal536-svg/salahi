@@ -19,7 +19,7 @@ const CITIES = [
 ];
 
 // shown at the bottom of the settings card so people can tell which build they are on
-const APP_VERSION = '1.9.12';
+const APP_VERSION = '1.9.13';
 
 /* ---------- عدّاد رمضان ---------- */
 // تواريخ تقديرية بتقويم أم القرى (رمضان ١٤٤٨). الحساب فلكي، والبداية الفعلية بتتأكد برؤية الهلال
